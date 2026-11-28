@@ -644,7 +644,7 @@ body{background:var(--bg);font-family:Inter,"Segoe UI",Tahoma,sans-serif;color:v
   font-weight:800;font-size:14.5px;color:var(--text);text-align:center;font-variant-numeric:tabular-nums;cursor:pointer;
 }
 .qty-val:hover{border-color:var(--accent);background:var(--accent-light)}
-.cart-item-total{font-weight:800;font-size:15px;color:var(--text);text-align:right;font-variant-numeric:tabular-nums}
+.cart-item-total{font-weight:800;font-size:15px;color:var(--text);text-align:right;font-variant-numeric:tabular-nums;min-width:0;white-space:nowrap}
 .del-btn{width:32px;height:32px;border-radius:7px;border:0;background:#FDF0EF;color:var(--red);font-size:14px;font-weight:800;justify-self:center}
 .del-btn:hover{background:#FADAD7}
 
@@ -850,12 +850,22 @@ body[data-kasa-modu="dokunmatik"] .content{height:calc(100vh - 60px)}
 body[data-kasa-modu="dokunmatik"] .keypad-btn{font-size:18px}
 body[data-kasa-modu="masaustu"] :is(.qty-btn,.del-btn){width:34px;height:34px}
 @media(max-width:1120px){
+  .header{padding:0 8px;gap:6px}
   .header .sub{display:none}
-  .header .brand{max-width:130px;font-size:13px}
-  .tab{padding:6px 9px;font-size:12px;gap:5px}
-  .sale-right{flex:0 0 288px}
-  .qs-panel{flex:0 0 270px}
-  .cart-head,.cart-item{grid-template-columns:1fr 78px 116px 82px 32px;gap:5px}
+  .header .brand{max-width:148px;font-size:12.5px}
+  .header .tabs{gap:2px;padding:2px}
+  .tab{padding:5px 8px;font-size:12px;gap:4px;min-height:34px}
+  .tab svg{width:14px;height:14px}
+  .hdr-right{gap:5px}
+  .hdr-icon-btn{padding:0 7px;font-size:11px;gap:4px;min-height:34px}
+  .header #lockBtn{padding:0 8px;min-height:34px;gap:5px}
+  .header #lockBtn .lock-lbl{font-size:11px}
+  .sale-right{flex:0 0 280px}
+  .qs-panel{flex:0 0 265px}
+  .cart-head,.cart-item{grid-template-columns:minmax(0,1fr) 74px 104px 86px 32px;gap:6px;padding:8px 9px}
+  body[data-kasa-modu="masaustu"] :is(.qty-btn,.del-btn){width:30px;height:30px}
+  body[data-kasa-modu="masaustu"] .qty-val{min-width:34px;padding:3px 2px;font-size:13.5px}
+  body[data-kasa-modu="dokunmatik"] .cart-head,body[data-kasa-modu="dokunmatik"] .cart-item{grid-template-columns:minmax(0,1fr) 68px 138px 80px 48px;gap:5px}
   .prod-table-head,.prod-row{grid-template-columns:24px 1fr 105px 72px 70px 88px 66px;gap:6px}
   .qa-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .hist-breakdown{grid-template-columns:repeat(2,minmax(0,1fr))}

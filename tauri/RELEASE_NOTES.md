@@ -1,10 +1,9 @@
-# Koç Market 2.2.0 — Yayın 2 Kasa Görünümü
+# Koç Market 2.3.0 — Çok Sektörlü Seçenek B ve Ölçülü Satış
 
-- Yeni Koç Petrol Market renkleri: petrol laciverti menü, beyaz çalışma alanları ve petrol yeşili ana düğmeler.
-- Yönetici girişi ve Oturumu kilitle düğmesi artık her ekranda sol menünün altında. Açık oturumda kalan süre görünür.
-- Satış ekranında Nakit, Kart ve Cariye yaz düğmeleriyle tek dokunuşla ödemeye geçilir.
-- Kartlı satış, POS cihazındaki onay işaretlenmeden tamamlanmaz.
-- Cariye yazarken cari adı veya telefonla aranabilir.
-- Ayarlar > Kasa Görünümü: Otomatik, Masaüstü ve Dokunmatik POS. Tercih yalnızca bu kasada saklanır; sepet doluyken veya ödeme sırasında görünüm değişmez.
-- Masaüstü görünümünde tuş takımı gerektiğinde açılır. Dokunmatik görünümde tuşlar en az 48 piksel büyüklüğündedir.
-- Satış, stok, cari ve yedek kayıt altyapısı 2.1.0 ile aynıdır.
+- Çok sektörlü Seçenek B üst çubuk yerleşimi: geniş sepet alanı, büyütülmüş müşteri toplam ekranı ve büyük işlem düğmeleri.
+- Yan yana açılır/kapanır Barkodsuz ve Ölçülü Satış paneli (F2): birim fiyat, miktar ve istenen tutar arasında çift yönlü otomatik hesap, serbest tutar/işçilik girişi ve tek tıkla Temizle desteği.
+- Panel içinden hem Hızlı Kartlar (#01) hem de Kayıtlı Ürünlerim kataloğuna kategori filtreleriyle anında erişim.
+- Barkod kutusundan canlı ürün adı/barkod arama ve *tutar, #01, 3,5*barkod akıllı kasa komutları.
+- Kilogram, metre, litre gibi kesirli/ölçülü satış desteği, sepet iskontosu/yuvarlama ve dijital göstergeli ekran tuş takımı.
+- Ürün ekleme ve düzenleme ekranlarında sayfadan çıkmadan + Kategori oluşturma ve tek tıkla dahili barkod üretme (200...).
+- Satış Geçmişi ekranında Nakit, Kart, Veresiye ve Cari Tahsilat kırılım kartları.

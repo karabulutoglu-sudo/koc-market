@@ -3855,6 +3855,9 @@ function _hasAnySaleInput() {
   const ct = document.getElementById('calcTargetTotal');
   const cq = document.getElementById('calcQty');
   const ms = document.getElementById('miscSearch');
+  const mn = document.getElementById('miscName');
+  const mp = document.getElementById('miscPrice');
+  const mc = document.getElementById('miscShortCode');
   return Boolean(
     qtyMultiplier !== 1 ||
     (bi && bi.value.trim()) ||
@@ -3862,7 +3865,10 @@ function _hasAnySaleInput() {
     (cp && cp.value.trim()) ||
     (ct && ct.value.trim()) ||
     (cq && cq.value.trim() && cq.value.trim() !== '1') ||
-    (ms && ms.value.trim())
+    (ms && ms.value.trim()) ||
+    (mn && mn.value.trim()) ||
+    (mp && mp.value.trim()) ||
+    (mc && mc.value.trim())
   );
 }
 function _clearBarcodeAndMiscInputs() {
@@ -5290,23 +5296,31 @@ function clearMiscCalc(focusCalc = true) {
   const targetEl = document.getElementById('calcTargetTotal');
   const saveEl = document.getElementById('calcSaveCard');
   const searchEl = document.getElementById('miscSearch');
-  const calcWasEmpty = !(nameEl?.value.trim()) && !(priceEl?.value.trim()) && !(targetEl?.value.trim()) && (!qtyEl || qtyEl.value.trim() === '1' || qtyEl.value.trim() === '');
+  const miscNameEl = document.getElementById('miscName');
+  const miscPriceEl = document.getElementById('miscPrice');
+  const miscCodeEl = document.getElementById('miscShortCode');
 
   if (nameEl) nameEl.value = '';
   if (priceEl) priceEl.value = '';
   if (qtyEl) qtyEl.value = '1';
   if (targetEl) targetEl.value = '';
   if (saveEl) saveEl.checked = false;
+  if (miscNameEl) miscNameEl.value = '';
+  if (miscPriceEl) miscPriceEl.value = '';
+  if (miscCodeEl) miscCodeEl.value = '';
   _populateUnitSelect('calcUnit', operationalSettings.defaultUnit || 'Adet');
   const kdvEl = document.getElementById('calcKdv');
   if (kdvEl) kdvEl.value = String(operationalSettings.defaultVat ?? 20);
   _miscSelectedCatalogBarcode = null;
-  if ((!focusCalc || calcWasEmpty) && searchEl && searchEl.value.trim()) {
+  if (searchEl && searchEl.value.trim()) {
     searchEl.value = '';
     renderMiscGrid();
   }
   updateCalcSummary();
-  if (focusCalc) nameEl?.focus();
+  if (focusCalc) {
+    flash('✓ Hesap kutusu temizlendi', true);
+    nameEl?.focus();
+  }
 }
 
 function updateCalcSummary() {

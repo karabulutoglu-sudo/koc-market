@@ -102,6 +102,22 @@ async function scan(page, code) {
 
 async function cashierProof(page) {
   assert.deepEqual(await page.evaluate(() => [sales.length, heldSales.length]), [1, 1], 'Eski profil korunmalı');
+  await page.evaluate(() => { openMisc(); });
+  await page.locator('#calcName').fill('Muhtelif');
+  await page.locator('#calcUnitPrice').fill('236,89');
+  await page.locator('#calcQty').fill('12,87');
+  assert.equal(await page.locator('#calcTargetTotal').inputValue(), '3048,77');
+  assert.equal(await page.locator('#calcSummaryTotal').textContent(), '3048,77 ₺');
+  await page.locator('#miscMainView button', { hasText: 'Temizle' }).click();
+  assert.equal(await page.locator('#calcTargetTotal').inputValue(), '');
+  assert.equal(await page.locator('#calcSummaryTotal').textContent(), '0,00 ₺');
+  await page.locator('#calcName').fill('Muhtelif');
+  await page.locator('#calcUnitPrice').fill('236,89');
+  await page.locator('#calcQty').fill('12,87');
+  await page.locator('.btn-clear').click();
+  assert.equal(await page.locator('#calcTargetTotal').inputValue(), '');
+  assert.equal(await page.locator('#calcSummaryTotal').textContent(), '0,00 ₺');
+  await page.evaluate(() => { closeMisc(); });
   for (let i = 0; i < 3; i++) await scan(page, cashCode);
   await page.locator('.btn-pay').click();
   await page.locator('.pay-method.cash').click();

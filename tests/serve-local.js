@@ -26,7 +26,10 @@ http.createServer((req, res) => {
       res.writeHead(error.code === 'ENOENT' ? 404 : 500).end('Not found');
       return;
     }
-    res.writeHead(200, { 'Content-Type': mime[path.extname(file)] || 'application/octet-stream' });
+    res.writeHead(200, {
+      'Content-Type': mime[path.extname(file)] || 'application/octet-stream',
+      'Cache-Control': 'no-store, no-cache, must-revalidate'
+    });
     res.end(contents);
   });
 }).listen(port, '127.0.0.1', () => {

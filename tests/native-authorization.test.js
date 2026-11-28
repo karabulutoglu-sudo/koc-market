@@ -169,3 +169,47 @@ test('fractional measured quantities, stock delta, cari lots and authorized cart
     'koc-cari-state': nextCari
   }), false));
 });
+
+test('cashier sale succeeds when catalog holds legacy string or noisy float stock values', () => {
+  const catalog = [
+    { b:'86912488', n:'UZUN PARLAMENT', p:115, c:'Sigara', k:0, s:'' },
+    { b:'LEGACY-STR', n:'Eski String Stoklu', p:25, c:'Atıştırmalık', k:10, s:'15' },
+    { b:'LEGACY-COMMA', n:'Ondalık String', p:100, u:'Kilogram', k:20, s:'2,5', stockTracked:true },
+    { b:'LEGACY-ZERO', n:'Eski Sıfır String', p:15, c:'Atıştırmalık', k:10, s:'0' },
+    { b:'LEGACY-TEXT', n:'Bozuk Stok Metni', p:10, c:'Atıştırmalık', k:10, s:'abc' },
+    { b:'LEGACY-NOISE', n:'Float Gürültülü', p:10, c:'Atıştırmalık', k:10, s:1.3333333 },
+    { b:869000123, n:'Sayısal Barkod', p:20, c:'Atıştırmalık', k:10, s:0 }
+  ];
+  const mem = {
+    'koc-prods': JSON.stringify(catalog),
+    'koc-sales': '[]'
+  };
+  const parlSale = {
+    id:'leg-cash-1', at:1000, d:'28.11.2026', paymentMethod:'cash', customerId:null,
+    items:[{ b:'86912488', n:'UZUN PARLAMENT', p:115, q:1, k:0, totalCents:11500 }],
+    total:115, paid:115, change:0
+  };
+  assert.doesNotThrow(() => assertAuthorized(mem, encoded({
+    'koc-prods': catalog,
+    'koc-sales': [parlSale]
+  }), false));
+
+  const mixedSale = {
+    id:'leg-cash-2', at:1010, d:'28.11.2026', paymentMethod:'cash', customerId:null,
+    items:[
+      { b:'LEGACY-STR', n:'Eski String Stoklu', p:25, q:2, k:10, totalCents:5000 },
+      { b:'LEGACY-COMMA', n:'Ondalık String', p:100, q:0.4, k:20, totalCents:4000 },
+      { b:'LEGACY-ZERO', n:'Eski Sıfır String', p:15, q:1, k:10, totalCents:1500 }
+    ],
+    total:105, paid:105, change:0
+  };
+  const updated = catalog.map(p => {
+    if (p.b === 'LEGACY-STR') return { ...p, s:13, stockTracked:true };
+    if (p.b === 'LEGACY-COMMA') return { ...p, s:2.1, stockTracked:true };
+    return p;
+  });
+  assert.doesNotThrow(() => assertAuthorized(mem, encoded({
+    'koc-prods': updated,
+    'koc-sales': [mixedSale]
+  }), false));
+});

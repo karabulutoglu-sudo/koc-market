@@ -121,7 +121,11 @@ fn kv_apply(state: tauri::State<'_, AppState>, ops: Vec<Op>) -> Result<(), KvApp
             snapshot = st.snapshot()?;
             &snapshot
         } else { &st.mem };
-        authorization::authorize(mem, &ops, is_admin).map_err(denied)?;
+        authorization::authorize(mem, &ops, is_admin).map_err(|error| {
+            let keys: Vec<&str> = ops.iter().map(|op| op.key.as_str()).collect();
+            log_line(&st.dir, &format!("Kayıt reddedildi (admin={is_admin}, anahtarlar={keys:?}): {error}"));
+            denied(error)
+        })?;
         let measure = state.verify_profile().is_some() && changes_sales && ops.iter().any(|op| op.key == COMMIT_MARKER);
         let wal_before = if measure { wal_bytes(&st.dir) } else { 0 };
         let started = std::time::Instant::now();
@@ -158,7 +162,10 @@ fn sale_append(state: tauri::State<'_, AppState>, sale: Value, ops: Vec<Op>) -> 
             values.insert(COMMIT_MARKER.into(), json!(st.mem.get(COMMIT_MARKER)));
             return Ok(json!({ "alreadyCommitted": true, "values": values }));
         }
-        authorization::authorize_append_sale(&st.mem, &sale, &ops, is_admin).map_err(denied)?;
+        authorization::authorize_append_sale(&st.mem, &sale, &ops, is_admin).map_err(|error| {
+            log_line(&st.dir, &format!("Satış kaydı reddedildi (id={id}, admin={is_admin}): {error}"));
+            denied(error)
+        })?;
         let serialized = serde_json::to_string(&sale).map_err(|error| error.to_string())?;
         let measure = state.verify_profile().is_some();
         let wal_before = if measure { wal_bytes(&st.dir) } else { 0 };

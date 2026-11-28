@@ -5,11 +5,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require(process.env.KOC_PLAYWRIGHT_PATH || 'playwright');
 const cari = require('../cari-core.js');
+const { assertAuthorized } = require('../native-authorization.js');
 
 const root = path.resolve(__dirname, '..');
 const origin = 'https://kocmarket.invalid';
 const cashCode = '8699990000001';
 const creditCode = '8699990000002';
+const legacyParlCode = '86912488';
 const customerId = 'proof-customer';
 const customerName = 'Prova müşterisi';
 
@@ -22,7 +24,10 @@ function fixtures() {
     'koc-kdv-migrated-v1': '1', 'koc-kdv-sigara-fix-v10': '1',
     'koc-prods': JSON.stringify([
       { b: cashCode, n: "Lay's <Patates>", p: 12.8, c: 'Atıştırmalık', k: 20, s: 0 },
-      { b: creditCode, n: 'Prova Çikolatası', p: 100, c: 'Atıştırmalık', k: 20, s: 10, stockTracked: true }
+      { b: creditCode, n: 'Prova Çikolatası', p: 100, c: 'Atıştırmalık', k: 20, s: 10, stockTracked: true },
+      { b: legacyParlCode, n: 'UZUN PARLAMENT', p: '115', c: 'Sigara', k: '0', s: '' },
+      { b: '7770001', n: 'Eski Stok Boş', p: 10, c: 'Atıştırmalık', k: 10, s: '' },
+      { b: '7770002', n: 'Eski Stok Gürültülü', p: 10, c: 'Atıştırmalık', k: 10, s: 1.3333333 }
     ]),
     'koc-sales': JSON.stringify([{
       id: at, d: new Date(at).toLocaleString('tr-TR'), total: 5, paid: 5, change: 0,
@@ -60,6 +65,8 @@ async function withProfile(browser, viewport, test, emulateTauri = false) {
           if (command === 'flush_done') return true;
           if (command !== 'kv_apply') return {};
           if (window.proofWriteGate) await window.proofWriteGate;
+          const auth = await window.__proofAuthorize(disk, args.ops);
+          if (!auth.ok) throw { code: 'permission_denied', message: auth.message };
           for (const op of args.ops) {
             if (op.op === 'del') delete disk[op.key];
             else disk[op.key] = op.val;
@@ -78,6 +85,17 @@ async function withProfile(browser, viewport, test, emulateTauri = false) {
       }, {seed:fixtures(),origin});
     }
     const page = await context.newPage();
+    if (emulateTauri) {
+      await page.exposeFunction('__proofAuthorize', (diskSnapshot, ops) => {
+        const entries = ops.map(op => [op.key, op.op === 'del' ? null : op.val]);
+        try {
+          assertAuthorized(diskSnapshot, entries, false);
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, message: err.message };
+        }
+      });
+    }
     const errors = [];
     page.on('pageerror', error => errors.push(error.stack || String(error)));
     await page.goto(origin + '/');
@@ -225,7 +243,14 @@ async function delayedCommitProof(page) {
   assert.deepEqual(await page.evaluate(() => [sales.length, cart.length, window.proofNativeCalls.includes('flush_done')]), [2, 0, true]);
   await page.reload();
   assert.equal(await page.evaluate(() => sales.length), 2);
-  console.log('PASS Tauri köprüsü: simüle gecikmeli disk onayından önce sepet ve kapanış korundu, fiş yeniden açılışta var');
+  await scan(page, legacyParlCode);
+  await page.locator('.pay-shortcut[data-pay-method="cash"]').click();
+  await page.locator('.btn-finish').click();
+  await page.waitForFunction(() => sales.length === 3 && cart.length === 0);
+  const parlBody = await page.locator('body').textContent();
+  assert.equal(parlBody.includes('KAYIT REDDEDİLDİ'), false, 'Kasiyer modunda eski kataloglu satış reddedilmemeli');
+  assert.equal(await page.evaluate(() => sales[0].total), 115);
+  console.log('PASS Tauri köprüsü: simüle gecikmeli disk onayından önce sepet ve kapanış korundu, kasiyer 115 TL eski katalog satışı tamamlandı');
 }
 
 async function main() {

@@ -242,6 +242,14 @@ function toMilli(value) {
   return Math.abs(scaled - rounded) <= 1e-6 && Number.isSafeInteger(rounded) ? rounded : null;
 }
 
+function stockMilli(value) {
+  if (value == null || value === '' || typeof value === 'boolean') return 0;
+  const n = typeof value === 'string' ? Number(value.trim().replace(',', '.')) : Number(value);
+  if (!Number.isFinite(n) || Math.abs(n) > 9007199254740) return 0;
+  const rounded = Math.round(n * 1000);
+  return Number.isSafeInteger(rounded) ? rounded : 0;
+}
+
 function calcLineCents(unitCents, qtyMilli) {
   return Number((BigInt(unitCents) * BigInt(qtyMilli) + 500n) / 1000n);
 }
@@ -275,13 +283,15 @@ function expectedStock(catalog,sale,settings) {
   for (const item of sale.items) {
     const qm = toMilli(item.q);
     if (qm === null || qm <= 0) throw new Error(ADMIN_REQUIRED);
-    qty.set(item.b,(qty.get(item.b)||0)+qm);
+    const barcode = String(item.b || '');
+    qty.set(barcode,(qty.get(barcode)||0)+qm);
   }
   return catalog.map(p => {
-    if (!qty.has(p.b) || !(p.stockTracked === true || (p.stockTracked == null && Number(p.s)>0))) return p;
-    const sm = toMilli(Number(p.s ?? 0));
-    if (sm === null) throw new Error(ADMIN_REQUIRED);
-    const rem = sm - qty.get(p.b);
+    const barcode = p && (typeof p.b === 'string' && p.b ? p.b : Number.isSafeInteger(p.b) ? String(p.b) : '');
+    if (!barcode || !qty.has(barcode)) return p;
+    const sm = stockMilli(p.s);
+    if (!(p.stockTracked === true || (p.stockTracked == null && sm > 0))) return p;
+    const rem = sm - qty.get(barcode);
     if (!Number.isSafeInteger(rem) || (rem < 0 && settings.allowNegativeStock !== true)) throw new Error(ADMIN_REQUIRED);
     return {...p,s:rem/1000,stockTracked:true};
   });

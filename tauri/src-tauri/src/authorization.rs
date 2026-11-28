@@ -499,6 +499,25 @@ fn milli(value: &Value) -> Option<i64> {
     ((scaled - rounded).abs() <= 1e-6).then(|| rounded as i64)
 }
 
+/// Parse legacy or UI catalog stock into thousandths, matching frontend `stockMilli`.
+fn stock_milli(value: &Value) -> i64 {
+    const MAX_MILLI_SOURCE: f64 = 9_007_199_254_740.0;
+    let parsed = match value {
+        Value::Number(n) => n.as_f64(),
+        Value::String(s) => {
+            let trimmed = s.trim();
+            if trimmed.is_empty() { None } else { trimmed.replace(',', ".").parse::<f64>().ok() }
+        }
+        _ => None,
+    };
+    match parsed {
+        Some(n) if n.is_finite() && (-MAX_MILLI_SOURCE..=MAX_MILLI_SOURCE).contains(&n) => {
+            (n * 1000.0).round() as i64
+        }
+        _ => 0,
+    }
+}
+
 fn line_cents(unit_cents: i64, qty_milli: i64) -> Option<i64> {
     let scaled = i128::from(unit_cents).checked_mul(i128::from(qty_milli))?.checked_add(500)?;
     i64::try_from(scaled / 1000).ok()
@@ -555,25 +574,23 @@ fn valid_stock_delta(mem: &Kv, old: &[Value], new: &[Value], sale: &Value) -> bo
     let settings = read(mem, STOCK).unwrap_or(Value::Null);
     let mut expected = old.to_vec();
     if settings["trackStock"] != json!(false) {
-        let mut quantities = HashMap::new();
+        let mut quantities: HashMap<String, i64> = HashMap::new();
         for item in sale["items"].as_array().unwrap() {
+            let Some(barcode) = id(&item["b"]) else { return false; };
             let Some(qty_milli) = milli(&item["q"]).filter(|&q| q > 0) else { return false; };
-            let sum = quantities.entry(item["b"].as_str()).or_insert(0i64);
+            let sum = quantities.entry(barcode).or_insert(0);
             let Some(next) = sum.checked_add(qty_milli) else { return false; };
             *sum = next;
         }
         for p in expected.iter_mut().filter(|p| p.is_object()) {
-            let stock_milli = if p["s"].is_null() { 0 } else {
-                let Some(m) = milli(&p["s"]) else { return false; };
-                m
-            };
+            let Some(barcode) = id(&p["b"]) else { continue; };
+            let Some(&qty_milli) = quantities.get(&barcode) else { continue; };
+            let stock_milli = stock_milli(&p["s"]);
             if p["stockTracked"] == json!(true) || (p["stockTracked"].is_null() && stock_milli > 0) {
-                if let Some(qty_milli) = quantities.get(&p["b"].as_str()) {
-                    let Some(remaining_milli) = stock_milli.checked_sub(*qty_milli) else { return false; };
-                    if remaining_milli < 0 && settings["allowNegativeStock"] != json!(true) { return false; }
-                    p["s"] = milli_to_json(remaining_milli);
-                    p["stockTracked"] = json!(true);
-                }
+                let Some(remaining_milli) = stock_milli.checked_sub(qty_milli) else { return false; };
+                if remaining_milli < 0 && settings["allowNegativeStock"] != json!(true) { return false; }
+                p["s"] = milli_to_json(remaining_milli);
+                p["stockTracked"] = json!(true);
             }
         }
     }
@@ -976,5 +993,50 @@ mod tests {
         let append_cari = [value_op(PRODUCT, json!([{"b":"2001000000015","n":"Açık Vida","p":200,"u":"Kilogram","s":9.65,"stockTracked":true,"k":20}])),
             value_op(CARI, next_cari), set(MARKER, "frac-cari")];
         assert_eq!(authorize_append_sale(&mem, &cari_sale, &append_cari, false).unwrap(), "frac-cari");
+    }
+
+    #[test]
+    fn legacy_catalog_stock_strings_and_floats_do_not_block_cashier_sale() {
+        let catalog = json!([
+            {"b":"86912488","n":"UZUN PARLAMENT","p":115,"c":"Sigara","k":0,"s":""},
+            {"b":"LEGACY-STR","n":"Eski String Stoklu","p":25,"c":"Atıştırmalık","k":10,"s":"15"},
+            {"b":"LEGACY-COMMA","n":"Ondalık String","p":100,"u":"Kilogram","k":20,"s":"2,5","stockTracked":true},
+            {"b":"LEGACY-STR-ZERO","n":"Eski Sıfır String","p":15,"c":"Atıştırmalık","k":10,"s":"0"},
+            {"b":"LEGACY-TEXT","n":"Bozuk Stok Metni","p":10,"c":"Atıştırmalık","k":10,"s":"abc"},
+            {"b":"LEGACY-NOISE","n":"Float Gürültülü","p":10,"c":"Atıştırmalık","k":10,"s":1.3333333},
+            {"b":"LEGACY-NULL","n":"Stoksuz","p":10,"c":"Atıştırmalık","k":10,"s":null}
+        ]);
+        let mut mem = Kv::new();
+        apply(&mut mem, vec![
+            value_op(PRODUCT, catalog.clone()),
+            value_op(SALE, json!([]))
+        ]);
+
+        // 1. Satışta olmayan ürünlerde s="", s="abc", s=1.3333333 olsa bile kasiyer satışı geçmeli.
+        let parl_sale = json!({"id":"leg-1","at":1000,"d":"28.11.2026","total":115,"paid":115,"change":0,
+            "paymentMethod":"cash","customerId":null,"items":[
+                {"b":"86912488","n":"UZUN PARLAMENT","p":115,"q":1,"u":"Adet","totalCents":11500,"k":0}]});
+        let ops_append = [value_op(PRODUCT, catalog.clone()), set(MARKER, "leg-1")];
+        assert_eq!(authorize_append_sale(&mem, &parl_sale, &ops_append, false).unwrap(), "leg-1");
+        let ops_kv = [value_op(SALE, json!([parl_sale])), value_op(PRODUCT, catalog.clone())];
+        assert!(authorize(&mem, &ops_kv, false).is_ok());
+
+        // 2. Satılan üründe eski string stok ("15" ve "2,5") ve untracked ("0") doğru güncellenmeli.
+        let mixed_sale = json!({"id":"leg-2","at":1010,"d":"28.11.2026","total":105,"paid":105,"change":0,
+            "paymentMethod":"cash","customerId":null,"items":[
+                {"b":"LEGACY-STR","n":"Eski String Stoklu","p":25,"q":2,"u":"Adet","totalCents":5000,"k":10},
+                {"b":"LEGACY-COMMA","n":"Ondalık String","p":100,"q":0.4,"u":"Kilogram","totalCents":4000,"k":20},
+                {"b":"LEGACY-STR-ZERO","n":"Eski Sıfır String","p":15,"q":1,"u":"Adet","totalCents":1500,"k":10}]});
+        let updated_catalog = json!([
+            {"b":"86912488","n":"UZUN PARLAMENT","p":115,"c":"Sigara","k":0,"s":""},
+            {"b":"LEGACY-STR","n":"Eski String Stoklu","p":25,"c":"Atıştırmalık","k":10,"s":13,"stockTracked":true},
+            {"b":"LEGACY-COMMA","n":"Ondalık String","p":100,"u":"Kilogram","k":20,"s":2.1,"stockTracked":true},
+            {"b":"LEGACY-STR-ZERO","n":"Eski Sıfır String","p":15,"c":"Atıştırmalık","k":10,"s":"0"},
+            {"b":"LEGACY-TEXT","n":"Bozuk Stok Metni","p":10,"c":"Atıştırmalık","k":10,"s":"abc"},
+            {"b":"LEGACY-NOISE","n":"Float Gürültülü","p":10,"c":"Atıştırmalık","k":10,"s":1.3333333},
+            {"b":"LEGACY-NULL","n":"Stoksuz","p":10,"c":"Atıştırmalık","k":10,"s":null}
+        ]);
+        let ops_mixed = [value_op(PRODUCT, updated_catalog), set(MARKER, "leg-2")];
+        assert_eq!(authorize_append_sale(&mem, &mixed_sale, &ops_mixed, false).unwrap(), "leg-2");
     }
 }

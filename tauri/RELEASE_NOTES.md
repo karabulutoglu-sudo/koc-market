@@ -1,5 +1,6 @@
-# Koç Market 2.3.0 — Çok Sektörlü Seçenek B ve Ölçülü Satış
+# Koç Market 2.3.1 — Kasa Satış Kaydı Düzeltmesi ve Çok Sektörlü Seçenek B
 
+- Kasiyer modunda eski ürün kayıtlarından (metin/boş stok veya eski alan biçimi içeren kataloglardan) kaynaklanan `KAYIT REDDEDİLDİ` satış engeli düzeltildi; satış sırasında yalnızca sepetteki ürünlerin stokları kontrol edilip güncellenir.
 - Çok sektörlü Seçenek B üst çubuk yerleşimi: geniş sepet alanı, büyütülmüş müşteri toplam ekranı ve büyük işlem düğmeleri.
 - Yan yana açılır/kapanır Barkodsuz ve Ölçülü Satış paneli (F2): birim fiyat, miktar ve istenen tutar arasında çift yönlü otomatik hesap, serbest tutar/işçilik girişi ve tek tıkla Temizle desteği.
 - Panel içinden hem Hızlı Kartlar (#01) hem de Kayıtlı Ürünlerim kataloğuna kategori filtreleriyle anında erişim.

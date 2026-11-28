@@ -2185,8 +2185,24 @@ function selectedVat(inputId) {
   return Number.isFinite(rate) && rate >= 0 && rate <= 100 ? rate : operationalSettings.defaultVat ?? 20;
 }
 
+function stockMilli(value) {
+  if (value == null || value === '' || typeof value === 'boolean') return 0;
+  const n = typeof value === 'string' ? Number(value.trim().replace(',', '.')) : Number(value);
+  if (!Number.isFinite(n) || Math.abs(n) > 9007199254740) return 0;
+  const rounded = Math.round(n * 1000);
+  return Number.isSafeInteger(rounded) ? rounded : 0;
+}
+
+function _normVat(value, cat) {
+  if (value !== '' && value != null && typeof value !== 'boolean') {
+    const n = typeof value === 'string' ? Number(value.trim().replace(/^%\s*/, '').replace(',', '.')) : Number(value);
+    if (Number.isFinite(n) && n >= 0 && n <= 100) return n;
+  }
+  return suggestKdvForCat(cat);
+}
+
 function stockIsCounted(product) {
-  return product.stockTracked === true || (product.stockTracked == null && Number(product.s) > 0);
+  return product.stockTracked === true || (product.stockTracked == null && stockMilli(product.s) > 0);
 }
 
 function stockIsTracked(product) {
@@ -2598,7 +2614,7 @@ function _migrateCategoryTree() {
     const cat = _activeCategories().find(c => c.name === p.c);
     if (cat) { p.cid = cat.id; changed = true; }
   });
-  if (changed) {
+  if (changed && (typeof window === 'undefined' || !window.kocAdmin)) {
     safeSaveJSON('koc-category-tree', categoryState);
     safeSaveJSON('koc-prods', products);
   }
@@ -3701,23 +3717,30 @@ function doScan() {
 // ── CART ──
 function addToCart(barcode, qty) {
   if (dataCommitBusy) return;
-  const prod = products.find(x => x.b === barcode);
+  const key = String(barcode ?? '').trim();
+  const prod = products.find(x => String(x.b ?? '').trim() === key);
   if (!prod) return;
+  const b = String(prod.b ?? '').trim();
+  const unitPrice = typeof prod.p === 'number' ? prod.p : parsePrice(prod.p);
+  if (!b || !Number.isFinite(unitPrice) || unitPrice < 0) {
+    return flash('Ürün barkod veya fiyat bilgisi geçersiz: ' + (prod.n || key), false);
+  }
   qty = parseQty(qty);
   if (!Number.isFinite(qty) || qty <= 0) qty = 1;
-  const ci = cart.find(x => x.b === barcode);
+  const ci = cart.find(x => String(x.b ?? '').trim() === b);
   if (ci) {
     ci.q += qty;
     ci.q = normQty(ci.q);
   } else {
     cart.push({
-      b: prod.b, n: prod.n, p: prod.p, q: qty,
+      b, n: prod.n, p: unitPrice, q: qty,
       u: prod.u || operationalSettings.defaultUnit || 'Adet',
-      k: (prod.k != null ? prod.k : suggestKdvForCat(prod.c))
+      k: _normVat(prod.k, prod.c)
     });
   }
-  if (stockIsTracked(prod) && (ci ? ci.q : qty) > prod.s) {
-    flash('⚠ ' + prod.n + ' stoku yetersiz (' + fmtQty(prod.s) + ' ' + (prod.u || 'Adet') + ')', false);
+  const stockQty = stockMilli(prod.s) / 1000;
+  if (stockIsTracked(prod) && (ci ? ci.q : qty) > stockQty) {
+    flash('⚠ ' + prod.n + ' stoku yetersiz (' + fmtQty(stockQty) + ' ' + (prod.u || 'Adet') + ')', false);
   } else {
     flash((qty !== 1 ? fmtQty(qty) + ' ' + (prod.u || 'Adet') + ' × ' : '') + prod.n + ' eklendi', true);
   }
@@ -4103,8 +4126,38 @@ let pendingSale = null;
 async function completeSale(options) {
   if (options.saleId && sales.some(sale => String(sale.id) === String(options.saleId))) return true;
   if (dataCommitBusy || !cart.length) return false;
-  const subCents = cartSubtotalCents();
+  const qtyMilliByBarcode = new Map();
+  const items = [];
+  let subCents = 0;
+  for (const item of cart) {
+    const b = String(item.b ?? '').trim();
+    const qm = toMilli(typeof item.q === 'string' ? item.q.trim().replace(',', '.') : item.q);
+    const unitPrice = typeof item.p === 'number' ? item.p : parsePrice(item.p);
+    const unitCents = toCents(unitPrice);
+    if (!b || qm === null || qm <= 0 || !Number.isSafeInteger(unitCents) || unitCents < 0) {
+      return flash('Sepet ürünü geçersiz: ' + (item.n || b), false);
+    }
+    const q = qm / 1000;
+    const price = unitCents / 100;
+    const lc = lineTotalCents(price, q);
+    qtyMilliByBarcode.set(b, (qtyMilliByBarcode.get(b) || 0) + qm);
+    items.push({ ...item, b, q, p: price, totalCents: lc, k: _normVat(item.k, item.c) });
+    subCents += lc;
+  }
   const discountCents = (cartDiscountCents > 0 && cartDiscountCents < subCents && options.method !== 'cari') ? cartDiscountCents : 0;
+  if (discountCents > 0) {
+    if (!canApplyCartDiscount()) { requireAdmin(() => completeSale(options)); return false; }
+    if (window.kocAdmin && operationalSettings.allowCashierDiscount !== true) {
+      try {
+        const st = await window.kocAdmin.status();
+        syncAdminStatus(st);
+        if (!st.remainingMs) { requireAdmin(() => completeSale(options)); return false; }
+      } catch (err) {
+        flash('Yönetici oturumu doğrulanamadı: ' + (err.message || err), false);
+        return false;
+      }
+    }
+  }
   const total = subCents - discountCents;
   const { method, paidCents, customerId } = options;
   if (!Number.isSafeInteger(total) || total < 0 || !Number.isSafeInteger(paidCents) ||
@@ -4114,30 +4167,18 @@ async function completeSale(options) {
   if (customer && customer.riskLimit > 0 && toCents(window.KocCari.customerBalance(cariState, customerId)) + total > toCents(customer.riskLimit)) {
     return flash('Cari borç limiti aşılacağı için satış tamamlanmadı.', false);
   }
-  const qtyMilliByBarcode = new Map();
-  for (const item of cart) {
-    const qm = toMilli(item.q);
-    if (qm === null || qm <= 0) return flash('Sepet miktarı geçersiz: ' + item.n, false);
-    qtyMilliByBarcode.set(item.b, (qtyMilliByBarcode.get(item.b) || 0) + qm);
-  }
   const shortage = products.filter(p => {
-    if (!qtyMilliByBarcode.has(p.b) || !stockIsTracked(p)) return false;
-    const sm = toMilli(Number(p.s ?? 0));
-    return sm !== null && sm < qtyMilliByBarcode.get(p.b);
+    const pb = String(p?.b ?? '').trim();
+    if (!qtyMilliByBarcode.has(pb) || !stockIsTracked(p)) return false;
+    return stockMilli(p.s) < qtyMilliByBarcode.get(pb);
   });
-  if (shortage.length && !operationalSettings.allowNegativeStock) return flash('Yetersiz stok: ' + shortage[0].n, false);
+  if (shortage.length && operationalSettings.allowNegativeStock !== true) return flash('Yetersiz stok: ' + shortage[0].n, false);
   const nextProducts = products.map(p => {
-    if (!qtyMilliByBarcode.has(p.b) || !stockIsTracked(p)) return p;
-    const sm = toMilli(Number(p.s ?? 0)) ?? 0;
-    const rem = sm - qtyMilliByBarcode.get(p.b);
+    const pb = String(p?.b ?? '').trim();
+    if (!qtyMilliByBarcode.has(pb) || !stockIsTracked(p)) return p;
+    const sm = stockMilli(p.s);
+    const rem = sm - qtyMilliByBarcode.get(pb);
     return {...p, stockTracked:true, s:rem / 1000};
-  });
-  const items = cart.map(item => {
-    const q = normQty(item.q);
-    return {
-      ...item, q, p:toCents(item.p)/100, totalCents:lineTotalCents(item.p, q),
-      k:item.k ?? operationalSettings.defaultVat ?? 20
-    };
   });
   const signature = JSON.stringify([items, discountCents, method, paidCents, customerId]);
   if (pendingSale?.signature !== signature) pendingSale = {id:options.saleId || newOperationId(), at:Date.now(), signature};
@@ -5159,24 +5200,27 @@ function deleteMiscCard(barcode) {
 }
 
 function quickAddMisc(barcode) {
-  const p = products.find(x => x.b === barcode);
+  const key = String(barcode ?? '').trim();
+  const p = products.find(x => String(x.b ?? '').trim() === key);
   if (!p) { flash('Ürün bulunamadı', false); return; }
   const isMeasured = MISC_MEASURED_UNITS.includes(p.u || 'Adet');
-  if (!p.p || p.p <= 0 || (isMeasured && qtyMultiplier === 1)) {
+  const unitPrice = typeof p.p === 'number' ? p.p : parsePrice(p.p);
+  if (!Number.isFinite(unitPrice) || unitPrice <= 0 || (isMeasured && qtyMultiplier === 1)) {
     const wrap = document.getElementById('saleWrap');
     if (!wrap || !wrap.classList.contains('misc-open')) openMisc('main', p);
     else { showMiscMain(); loadProductIntoMiscCalc(p); }
-    flash(p.p > 0 ? (p.n + ' için miktar veya tutar girin') : (p.n + ' için tutar girin'), true);
+    flash(unitPrice > 0 ? (p.n + ' için miktar veya tutar girin') : (p.n + ' için tutar girin'), true);
     return;
   }
+  const b = String(p.b ?? '').trim();
   const qty = qtyMultiplier !== 1 ? qtyMultiplier : 1;
-  const ci = cart.find(x => x.b === barcode);
+  const ci = cart.find(x => String(x.b ?? '').trim() === b);
   if (ci) { ci.q += qty; ci.q = normQty(ci.q); }
-  else cart.push({ b: p.b, n: p.n, p: p.p, q: qty, u: p.u || 'Adet', k: (p.k != null ? p.k : operationalSettings.defaultVat ?? 20) });
+  else cart.push({ b, n: p.n, p: unitPrice, q: qty, u: p.u || 'Adet', k: _normVat(p.k, p.c) });
   qtyMultiplier = 1;
   showMultIndicator();
   renderCart();
-  flash((qty !== 1 ? fmtQty(qty) + ' × ' : '') + p.n + ' (' + fmt(p.p) + ') sepete eklendi', true);
+  flash((qty !== 1 ? fmtQty(qty) + ' × ' : '') + p.n + ' (' + fmt(unitPrice) + ') sepete eklendi', true);
 }
 
 function editMisc(barcode) {
@@ -7336,7 +7380,7 @@ function requestProductImport(list,isCsv) {
       if (!isAdmin()) return flash('Yönetici oturumu sona erdi.',false);
       makeBackup('Ürün aktarımı öncesi');
       if (!await commitProductChanges(updates,'Ürün aktarımı fiyat farkı')) return;
-      _migrateCategoryTree(); renderProds(); renderQuick(); refreshCategoryDatalist();
+      if (typeof window === 'undefined' || !window.kocAdmin) _migrateCategoryTree(); renderProds(); renderQuick(); refreshCategoryDatalist();
       flash('✓ ' + updates.length + ' ürün işlendi.',true);
     }
   });

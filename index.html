@@ -824,6 +824,10 @@ body{background:var(--bg);font-family:Inter,"Segoe UI",Tahoma,sans-serif;color:v
 .misc-smart-box{background:#fff;border:1.5px solid #B8D8D3;border-radius:11px;padding:10px;box-shadow:var(--shadow-sm)}
 .misc-smart-box .misc-field label{font-size:11px;margin-bottom:3px}
 .misc-smart-box .misc-field input,.misc-smart-box select.modal-input{padding:8px 10px;font-size:13.5px;border-radius:7px;margin:0}
+.misc-source-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;background:#E9EEF2;padding:4px;border-radius:9px}
+.misc-source-btn{min-height:34px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+.misc-source-btn.active{background:#0A2031;color:#fff}
+.misc-source-btn span{font-size:10.5px;opacity:.85;font-variant-numeric:tabular-nums}
 .misc-filter-row{display:flex;gap:8px;align-items:center}
 .misc-filter-row input{flex:1;padding:8px 11px;border-radius:8px;border:1px solid var(--border);font-size:13px;outline:0;background:#fff}
 .misc-filter-row input:focus{border-color:var(--accent)}
@@ -878,6 +882,15 @@ body[data-kasa-modu="dokunmatik"] .header{height:60px}
 body[data-kasa-modu="dokunmatik"] .content{height:calc(100vh - 60px)}
 body[data-kasa-modu="dokunmatik"] .keypad-btn{font-size:18px}
 body[data-kasa-modu="masaustu"] :is(.qty-btn,.del-btn){width:34px;height:34px}
+@media(max-width:1260px){
+  .sale-right{flex:0 0 320px}
+  .sale-wrap.misc-open .misc-panel{flex:0 0 345px;width:auto}
+  .sale-wrap.misc-open .sale-right{flex:0 0 280px}
+  .sale-wrap.misc-open .cart-head,.sale-wrap.misc-open .cart-item{grid-template-columns:minmax(0,1fr) 96px 78px 30px;gap:5px;padding:8px}
+  .sale-wrap.misc-open .cart-head span:nth-child(2),.sale-wrap.misc-open .cart-item .cart-item-unitprice{display:none}
+  .sale-wrap.misc-open .act-btn{font-size:11.5px;padding:6px 2px;gap:3px;min-height:46px}
+  .sale-wrap.misc-open .act-btn svg{display:none}
+}
 @media(max-width:1180px){
   .header{padding:0 8px;gap:6px}
   .header .sub{display:none}
@@ -889,8 +902,6 @@ body[data-kasa-modu="masaustu"] :is(.qty-btn,.del-btn){width:34px;height:34px}
   .hdr-icon-btn{padding:0 7px;font-size:11px;gap:4px;min-height:34px}
   .header #lockBtn{padding:0 8px;min-height:34px;gap:5px}
   .header #lockBtn .lock-lbl{font-size:11px}
-  .sale-right,.sale-wrap.misc-open .sale-right{flex:0 0 300px}
-  .sale-wrap.misc-open .misc-panel{position:fixed;top:64px;right:12px;bottom:12px;width:min(440px,calc(100vw - 24px));z-index:80}
   .cart-head,.cart-item{grid-template-columns:minmax(0,1fr) 74px 104px 86px 32px;gap:6px;padding:8px 9px}
   body[data-kasa-modu="masaustu"] :is(.qty-btn,.del-btn){width:30px;height:30px}
   body[data-kasa-modu="masaustu"] .qty-val{min-width:34px;padding:3px 2px;font-size:13.5px}
@@ -898,6 +909,10 @@ body[data-kasa-modu="masaustu"] :is(.qty-btn,.del-btn){width:34px;height:34px}
   .prod-table-head,.prod-row{grid-template-columns:24px 1fr 105px 72px 70px 88px 66px;gap:6px}
   .qa-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .hist-breakdown{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:960px){
+  .sale-right,.sale-wrap.misc-open .sale-right{flex:0 0 285px}
+  .sale-wrap.misc-open .misc-panel{position:fixed;top:64px;right:302px;bottom:12px;width:min(420px,calc(100vw - 314px));z-index:80}
 }
 @media(max-height:680px){
   .content{padding:8px}
@@ -1055,9 +1070,13 @@ body[data-kasa-modu="masaustu"] :is(.qty-btn,.del-btn){width:34px;height:34px}
             </div>
           </div>
 
-          <!-- KAYITLI HIZLI KARTLAR -->
+          <!-- KAYITLI HIZLI KARTLAR & ÜRÜNLERİM -->
+          <div class="misc-source-tabs" id="miscSourceTabs">
+            <button type="button" class="misc-source-btn" data-misc-source="cards" onclick="setMiscSource('cards')">⚡ Hızlı Kartlar <span id="miscCardsCount"></span></button>
+            <button type="button" class="misc-source-btn" data-misc-source="catalog" onclick="setMiscSource('catalog')">📦 Kayıtlı Ürünlerim <span id="miscCatalogCount"></span></button>
+          </div>
           <div class="misc-filter-row">
-            <input id="miscSearch" placeholder="Kayıtlı kart, birim veya #01 ara..." oninput="renderMiscGrid()">
+            <input id="miscSearch" placeholder="Ürün adı, barkod, birim veya #01 ara..." oninput="renderMiscGrid()">
           </div>
           <div id="miscCatChips" class="misc-cat-chips"></div>
           <div id="miscGridNote" class="misc-note" style="font-size:11.5px;margin:0">Adet kartı tek tıkla sepete gider; kg/metre kartları üst hesap kutusunu doldurur.</div>
@@ -4699,15 +4718,24 @@ const MISC_MEASURED_UNITS = ['Kilogram', 'Gram', 'Metre', 'Litre', 'Metrekare'];
 let miscEditingBarcode = null;
 let miscManageMode = false;
 let miscCatFilter = 'Tümü';
+let miscSourceMode = null;
+let _miscSelectedCatalogBarcode = null;
 
 function _miscCardEntries() {
-  const savedMisc = products.filter(p => String(p.b || '').startsWith('MUH-'));
+  const savedMisc = products.filter(p => String(p.b || '').startsWith('MUH-') || /^200\d{10}$/.test(String(p.b || '')));
   const sorted = [...savedMisc].sort((a, b) => a.n.localeCompare(b.n, 'tr'));
   return sorted.map((product, index) => {
     const num = index + 1;
     const code = product.sc ? String(product.sc) : ('#' + String(num).padStart(2, '0'));
     return { product, num, code };
   });
+}
+
+function setMiscSource(mode) {
+  miscSourceMode = mode === 'catalog' ? 'catalog' : 'cards';
+  miscCatFilter = 'Tümü';
+  miscManageMode = false;
+  renderMiscGrid();
 }
 
 function _populateUnitSelect(id, selected) {
@@ -4762,12 +4790,16 @@ function openMisc(initialMode = 'main', prefillProduct = null) {
   miscEditingBarcode = null;
   miscManageMode = false;
   miscCatFilter = 'Tümü';
+  if (miscSourceMode === null) {
+    miscSourceMode = _miscCardEntries().length > 0 ? 'cards' : 'catalog';
+  }
   populateKdvDropdowns();
   _renderMiscQuickLabels();
   _populateUnitSelect('calcUnit', prefillProduct?.u || operationalSettings.defaultUnit || 'Adet');
   if (prefillProduct) {
     loadProductIntoMiscCalc(prefillProduct);
   } else {
+    _miscSelectedCatalogBarcode = null;
     updateCalcSummary();
   }
   const wrap = document.getElementById('saleWrap');
@@ -4792,6 +4824,7 @@ function showMiscFree(prefill = null) {
 function loadProductIntoMiscCalc(p) {
   populateKdvDropdowns();
   _populateUnitSelect('calcUnit', p?.u || operationalSettings.defaultUnit || 'Adet');
+  _miscSelectedCatalogBarcode = (p && !String(p.b || '').startsWith('MUH-')) ? p.b : null;
   const nameEl = document.getElementById('calcName');
   const priceEl = document.getElementById('calcUnitPrice');
   const qtyEl = document.getElementById('calcQty');
@@ -4818,10 +4851,109 @@ function toggleMiscManage() {
 
 function renderMiscGrid() {
   const entries = _miscCardEntries();
+  const catalogProducts = products.filter(p => !String(p.b || '').startsWith('MUH-'));
+  if (!miscSourceMode) miscSourceMode = entries.length > 0 ? 'cards' : 'catalog';
+
+  const cardsCntEl = document.getElementById('miscCardsCount');
+  const catCntEl = document.getElementById('miscCatalogCount');
+  if (cardsCntEl) cardsCntEl.textContent = '(' + entries.length + ')';
+  if (catCntEl) catCntEl.textContent = '(' + catalogProducts.length + ')';
+  document.querySelectorAll('#miscSourceTabs .misc-source-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.miscSource === miscSourceMode);
+  });
+
   const q = (document.getElementById('miscSearch')?.value || '').trim().toLocaleLowerCase('tr-TR');
+  const catHost = document.getElementById('miscCatChips');
+  const note = document.getElementById('miscGridNote');
+  const mBtn = document.getElementById('miscManageBtn');
+  const grid = document.getElementById('miscGrid');
+  if (!grid) return;
+
+  if (miscSourceMode === 'catalog') {
+    if (mBtn) mBtn.style.display = 'none';
+    const catNames = ['Tümü', ...MASTER_CATS.filter(c => productsInCategory(c).some(p => !String(p.b || '').startsWith('MUH-')))];
+    if (!catNames.includes(miscCatFilter)) miscCatFilter = 'Tümü';
+    if (catHost) {
+      catHost.innerHTML = catNames.map(c =>
+        `<button type="button" class="misc-cat-chip ${c === miscCatFilter ? 'active' : ''}" data-misc-cat="${escHtml(c)}">${escHtml(c)}</button>`
+      ).join('');
+      catHost.onclick = ev => {
+        const btn = ev.target.closest('button[data-misc-cat]');
+        if (!btn) return;
+        miscCatFilter = btn.dataset.miscCat;
+        renderMiscGrid();
+      };
+    }
+
+    let pool = miscCatFilter === 'Tümü'
+      ? catalogProducts
+      : productsInCategory(miscCatFilter).filter(p => !String(p.b || '').startsWith('MUH-'));
+    if (q) {
+      pool = pool.filter(p =>
+        (p.n && p.n.toLocaleLowerCase('tr-TR').includes(q)) ||
+        (p.b && String(p.b).toLowerCase().includes(q)) ||
+        (p.variant && p.variant.toLocaleLowerCase('tr-TR').includes(q))
+      );
+    } else if (miscCatFilter === 'Tümü') {
+      const top = computeTopSellers(15).filter(p => !String(p.b || '').startsWith('MUH-'));
+      const topSet = new Set(top.map(p => p.b));
+      pool = [...top, ...pool.filter(p => !topSet.has(p.b))];
+    }
+    const capped = !q && miscCatFilter === 'Tümü' && pool.length > 40;
+    const shown = capped ? pool.slice(0, 40) : pool;
+
+    if (note) {
+      note.classList.remove('manage');
+      note.textContent = capped
+        ? `İlk 40 kayıtlı ürün gösteriliyor (${pool.length} toplam) — kategori seçin veya üstten arayın.`
+        : 'Ürüne tıklayın sepete eklensin; kg/metre ürünler üst hesap kutusuna dolar.';
+    }
+
+    let catHtml = shown.map(p => {
+      const barcode = escHtml(p.b);
+      const unit = p.u || 'Adet';
+      const stockTxt = stockIsCounted(p) ? `Stok: ${fmtQty(p.s)}` : unit;
+      return `<div class="misc-card" role="button" tabindex="0" data-misc-action="cat-add" data-barcode="${barcode}">
+        <div class="misc-card-top">
+          <span class="misc-card-code">${escHtml(stockTxt)}</span>
+          <button type="button" class="misc-card-measure" data-misc-action="measure" data-barcode="${barcode}" title="Üst hesap kutusuna yükle">Ölç / Tart</button>
+        </div>
+        <span class="misc-card-name">${escHtml(p.n)}</span>
+        <span class="misc-card-price">${fmt(p.p)} <small>/ ${escHtml(unit)}</small></span>
+      </div>`;
+    }).join('');
+
+    if (!shown.length) {
+      catHtml = `<div class="misc-empty" style="grid-column:1/-1">Eşleşen kayıtlı ürün yok.</div>`;
+    }
+    grid.innerHTML = catHtml;
+    grid.onclick = e => {
+      const measureBtn = e.target.closest('[data-misc-action="measure"]');
+      if (measureBtn) {
+        const prod = products.find(x => x.b === measureBtn.dataset.barcode);
+        if (prod) { showMiscMain(); loadProductIntoMiscCalc(prod); }
+        return;
+      }
+      const card = e.target.closest('[data-misc-action="cat-add"]');
+      if (!card) return;
+      const prod = products.find(x => x.b === card.dataset.barcode);
+      if (!prod) return;
+      if (MISC_MEASURED_UNITS.includes(prod.u || 'Adet') && qtyMultiplier === 1) {
+        loadProductIntoMiscCalc(prod);
+        flash(prod.n + ' için miktar veya tutar girin', true);
+        return;
+      }
+      addToCart(prod.b, qtyMultiplier);
+      qtyMultiplier = 1;
+      showMultIndicator();
+      syncKeypadDisplay();
+    };
+    return;
+  }
+
+  if (mBtn) mBtn.style.display = '';
   const cats = ['Tümü', ...Array.from(new Set(entries.map(e => e.product.c || 'Muhtelif Ürünler')))];
   if (!cats.includes(miscCatFilter)) miscCatFilter = 'Tümü';
-  const catHost = document.getElementById('miscCatChips');
   if (catHost) {
     catHost.innerHTML = cats.map(c =>
       `<button type="button" class="misc-cat-chip ${c === miscCatFilter ? 'active' : ''}" data-misc-cat="${escHtml(c)}">${escHtml(c)}</button>`
@@ -4840,8 +4972,6 @@ function renderMiscGrid() {
     return product.n.toLocaleLowerCase('tr-TR').includes(q) || code.toLowerCase().includes(q) || String(product.u || '').toLocaleLowerCase('tr-TR').includes(q);
   });
 
-  const note = document.getElementById('miscGridNote');
-  const mBtn = document.getElementById('miscManageBtn');
   if (note && mBtn) {
     if (miscManageMode) {
       note.textContent = 'Yönetim modu — kartları düzenleyebilir veya silebilirsiniz.';
@@ -4885,11 +5015,9 @@ function renderMiscGrid() {
   }).join('');
 
   if (!visible.length) {
-    html = `<div class="misc-empty" style="grid-column:1/-1">Kayıtlı hızlı kart yok. Yukarıdaki <b>+ Yeni Kart</b> veya kutudan kaydedebilirsiniz.</div>`;
+    html = `<div class="misc-empty" style="grid-column:1/-1">Kayıtlı hızlı kart yok. Mevcut ürünlerinizi görmek için <b>📦 Kayıtlı Ürünlerim</b> sekmesine geçebilir veya <b>+ Yeni Kart</b> ekleyebilirsiniz.</div>`;
   }
 
-  const grid = document.getElementById('miscGrid');
-  if (!grid) return;
   grid.innerHTML = html;
   grid.onclick = e => {
     const measureBtn = e.target.closest('[data-misc-action="measure"]');
@@ -5158,6 +5286,23 @@ async function addMiscSmart() {
   }
   const name = nameRaw || (isFreeMode ? 'Barkodsuz Satış' : 'Ölçülü Satış');
 
+  const catalogHit = _miscSelectedCatalogBarcode
+    ? products.find(p => p.b === _miscSelectedCatalogBarcode && p.n === name && Math.abs((p.p || 0) - unitPrice) < 0.001)
+    : null;
+  if (catalogHit && !saveCard) {
+    addToCart(catalogHit.b, qty);
+    _miscSelectedCatalogBarcode = null;
+    qtyMultiplier = 1;
+    showMultIndicator();
+    syncKeypadDisplay();
+    document.getElementById('calcUnitPrice').value = '';
+    document.getElementById('calcTargetTotal').value = '';
+    document.getElementById('calcQty').value = '1';
+    updateCalcSummary();
+    document.getElementById('calcName')?.focus();
+    return;
+  }
+
   let barcode = 'MUH-' + newOperationId();
   if (saveCard) {
     if (!isAdmin()) return requireAdmin(addMiscSmart);
@@ -5174,6 +5319,7 @@ async function addMiscSmart() {
   if (ci) { ci.q = normQty(ci.q + qty); }
   else cart.push({ b: cartKey, n: name, p: unitPrice, q: qty, u: unit, k: kdv });
 
+  _miscSelectedCatalogBarcode = null;
   qtyMultiplier = 1;
   showMultIndicator();
   renderCart();

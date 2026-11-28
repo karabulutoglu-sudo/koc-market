@@ -16,7 +16,7 @@ test('okuyucunun Enter ve Tab sonlandırmaları kabul edilir', () => {
 });
 
 test('barkod karakterleri yakalanır, kontrol tuşları barkoda eklenmez', () => {
-  for (const key of '8690504001065') assert.equal(barcode.isAppendableKey(key), true);
+  for (const key of '8690504001065#*.,') assert.equal(barcode.isAppendableKey(key), true);
   assert.equal(barcode.isAppendableKey('Enter'), false);
   assert.equal(barcode.isAppendableKey('Tab'), false);
   assert.equal(barcode.isAppendableKey('F1'), false);

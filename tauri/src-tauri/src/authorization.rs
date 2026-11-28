@@ -332,8 +332,8 @@ pub(crate) fn receipt_id(sale: &Value) -> Option<String> {
 
 /// Authorize one newly issued receipt without reading the historical sales array.
 /// Receipt uniqueness is enforced by the storage transaction.
-pub fn authorize_append_sale(mem: &Kv, sale: &Value, ops: &[Op], _is_admin: bool) -> Result<String, String> {
-    fn validate(mem: &Kv, sale: &Value, ops: &[Op]) -> Option<String> {
+pub fn authorize_append_sale(mem: &Kv, sale: &Value, ops: &[Op], is_admin: bool) -> Result<String, String> {
+    fn validate(mem: &Kv, sale: &Value, ops: &[Op], is_admin: bool) -> Option<String> {
         let id = receipt_id(sale)?;
         let marker = ops.iter().find(|op| op.key == MARKER)?;
         if marker.val.as_deref() != Some(id.as_str()) { return None; }
@@ -342,14 +342,16 @@ pub fn authorize_append_sale(mem: &Kv, sale: &Value, ops: &[Op], _is_admin: bool
             !matches!(key, PRODUCT | CARI | MARKER) && !RECOVERY.iter().any(|suffix|
                 matches!(key.strip_suffix(*suffix), Some(PRODUCT | CARI)))
         }) { return None; }
-        // A sale uses the same receipt, stock and cari rules in both roles.
-        authorize_inner(mem, ops, false, Some(sale))?;
+        // A sale uses the same receipt, stock and cari rules in both roles; admin also allows cart discount.
+        authorize_inner(mem, ops, is_admin, Some(sale))?;
         Some(id)
     }
-    validate(mem, sale, ops).ok_or_else(|| ADMIN_REQUIRED.to_string())
+    validate(mem, sale, ops, is_admin).ok_or_else(|| ADMIN_REQUIRED.to_string())
 }
 
 fn authorize_inner(mem: &Kv, ops: &[Op], is_admin: bool, append: Option<&Value>) -> Option<()> {
+    let role_bypass = is_admin && append.is_none();
+    let allow_discount = is_admin || read(mem, STOCK).is_some_and(|s| s["allowCashierDiscount"] == json!(true));
     let mut writes = HashMap::new();
     for op in ops {
         if op.op == "del" && op.val.is_none() && is_admin && core_key(&op.key) {
@@ -370,7 +372,7 @@ fn authorize_inner(mem: &Kv, ops: &[Op], is_admin: bool, append: Option<&Value>)
             if matches!(key, PRODUCT | SALE | HELD | BACKUPS) && !value.is_array() { return None; }
             if matches!(key, CARI | CATEGORY | STOCK | "koc-business-settings" | "koc-user-settings") && !value.is_object() { return None; }
             if mem.get(key).map(String::as_str) != Some(raw)
-                && (is_admin || !read(mem, key).is_some_and(|before| json_equivalent(&before, &value)))
+                && (role_bypass || !read(mem, key).is_some_and(|before| json_equivalent(&before, &value)))
             {
                 records.insert(key, value);
             }
@@ -390,7 +392,7 @@ fn authorize_inner(mem: &Kv, ops: &[Op], is_admin: bool, append: Option<&Value>)
             }
         }
     }
-    if is_admin { return Some(()); }
+    if role_bypass { return Some(()); }
     if records.keys().any(|key| !matches!(*key, PRODUCT | SALE | CARI | HELD | BACKUPS)) { return None; }
     let mut receipt = append;
     if let Some(next) = records.get(SALE) {
@@ -404,7 +406,7 @@ fn authorize_inner(mem: &Kv, ops: &[Op], is_admin: bool, append: Option<&Value>)
         receipt = Some(sale);
     }
     if let Some(sale) = receipt {
-        if !valid_receipt(sale) { return None; }
+        if !valid_receipt(sale, allow_discount) { return None; }
         let old_catalog = stored_array(mem, PRODUCT)?;
         let next_catalog = records.get(PRODUCT).and_then(Value::as_array).unwrap_or(&old_catalog);
         if !valid_stock_delta(mem, &old_catalog, next_catalog, sale) { return None; }
@@ -486,36 +488,66 @@ fn nonneg(value: &Value) -> Option<i64> {
     exact_i64(value).filter(|&n| n >= 0)
 }
 
-fn valid_receipt(sale: &Value) -> bool {
-    fn validate(sale: &Value) -> Option<()> {
+fn milli(value: &Value) -> Option<i64> {
+    let n = value.as_f64()?;
+    const MAX_MILLI_SOURCE: f64 = 9_007_199_254_740.0;
+    if !n.is_finite() || !(-MAX_MILLI_SOURCE..=MAX_MILLI_SOURCE).contains(&n) {
+        return None;
+    }
+    let scaled = n * 1000.0;
+    let rounded = scaled.round();
+    ((scaled - rounded).abs() <= 1e-6).then(|| rounded as i64)
+}
+
+fn line_cents(unit_cents: i64, qty_milli: i64) -> Option<i64> {
+    let scaled = i128::from(unit_cents).checked_mul(i128::from(qty_milli))?.checked_add(500)?;
+    i64::try_from(scaled / 1000).ok()
+}
+
+fn milli_to_json(m: i64) -> Value {
+    if m % 1000 == 0 { json!(m / 1000) } else { json!(m as f64 / 1000.0) }
+}
+
+fn valid_receipt(sale: &Value, allow_discount: bool) -> bool {
+    fn validate(sale: &Value, allow_discount: bool) -> Option<()> {
         receipt_id(sale)?;
         exact_i64(&sale["at"])?;
         sale["d"].as_str()?;
         let items = sale["items"].as_array()?.iter();
-        let mut total = 0i64;
+        let mut subtotal = 0i64;
         let mut count = 0;
         for item in items {
             item["b"].as_str().filter(|b| !b.is_empty())?;
-            let qty = exact_i64(&item["q"]).filter(|&q| q > 0)?;
+            let qty_milli = milli(&item["q"]).filter(|&q| q > 0)?;
             let vat = item["k"].as_f64()?;
             if !(0.0..=100.0).contains(&vat) { return None; }
-            let line = money(&item["p"])?.checked_mul(qty)?;
+            let line = line_cents(money(&item["p"])?, qty_milli)?;
             if exact_i64(&item["totalCents"])? != line { return None; }
-            total = total.checked_add(line)?;
+            subtotal = subtotal.checked_add(line)?;
             count += 1;
         }
-        if count == 0 || money(&sale["total"])? != total { return None; }
+        if count == 0 { return None; }
+        let discount = match sale.get("discountCents") {
+            None | Some(Value::Null) => 0,
+            Some(value) => nonneg(value)?,
+        };
+        let method = sale["paymentMethod"].as_str()?;
+        if discount > 0 && (!allow_discount || discount >= subtotal || method == "cari") {
+            return None;
+        }
+        let total = subtotal.checked_sub(discount)?;
+        if money(&sale["total"])? != total { return None; }
         let paid = money(&sale["paid"])?;
         let change = money(&sale["change"])?;
-        let accepted = match sale["paymentMethod"].as_str()? {
+        let accepted = match method {
             "cash" => paid >= total && change == paid - total && sale["customerId"].is_null(),
             "card" => paid == total && change == 0 && sale["customerId"].is_null(),
-            "cari" => paid == 0 && change == 0 && id(&sale["customerId"]).is_some(),
+            "cari" => discount == 0 && paid == 0 && change == 0 && id(&sale["customerId"]).is_some(),
             _ => false,
         };
         accepted.then_some(())
     }
-    validate(sale).is_some()
+    validate(sale, allow_discount).is_some()
 }
 
 fn valid_stock_delta(mem: &Kv, old: &[Value], new: &[Value], sale: &Value) -> bool {
@@ -525,17 +557,21 @@ fn valid_stock_delta(mem: &Kv, old: &[Value], new: &[Value], sale: &Value) -> bo
     if settings["trackStock"] != json!(false) {
         let mut quantities = HashMap::new();
         for item in sale["items"].as_array().unwrap() {
+            let Some(qty_milli) = milli(&item["q"]).filter(|&q| q > 0) else { return false; };
             let sum = quantities.entry(item["b"].as_str()).or_insert(0i64);
-            let Some(next) = sum.checked_add(exact_i64(&item["q"]).unwrap()) else { return false; };
+            let Some(next) = sum.checked_add(qty_milli) else { return false; };
             *sum = next;
         }
         for p in expected.iter_mut().filter(|p| p.is_object()) {
-            let stock = exact_i64(&p["s"]).unwrap_or_default();
-            if p["stockTracked"] == json!(true) || (p["stockTracked"].is_null() && stock > 0) {
-                if let Some(qty) = quantities.get(&p["b"].as_str()) {
-                    let Some(remaining) = stock.checked_sub(*qty) else { return false; };
-                    if remaining < 0 && settings["allowNegativeStock"] != json!(true) { return false; }
-                    p["s"] = json!(remaining);
+            let stock_milli = if p["s"].is_null() { 0 } else {
+                let Some(m) = milli(&p["s"]) else { return false; };
+                m
+            };
+            if p["stockTracked"] == json!(true) || (p["stockTracked"].is_null() && stock_milli > 0) {
+                if let Some(qty_milli) = quantities.get(&p["b"].as_str()) {
+                    let Some(remaining_milli) = stock_milli.checked_sub(*qty_milli) else { return false; };
+                    if remaining_milli < 0 && settings["allowNegativeStock"] != json!(true) { return false; }
+                    p["s"] = milli_to_json(remaining_milli);
                     p["stockTracked"] = json!(true);
                 }
             }
@@ -606,20 +642,20 @@ fn validate_cari(mem: &Kv, next: &Value, receipt: Option<&Value>) -> Option<()> 
             let mut lots_ids: HashSet<_> = before_lots.iter().map(|row| id(&row["id"])).collect();
             let mut total = 0i64;
             for (index,(line,lot)) in items.iter().zip(new_lots).enumerate() {
-                let qty = exact_i64(&line["quantity"]).filter(|&q| q > 0)?;
+                let qty_milli = milli(&line["quantity"]).filter(|&q| q > 0)?;
                 let unit = nonneg(&line["unitPriceCents"])?;
-                let line_cents = qty.checked_mul(unit)?;
+                let lc = line_cents(unit, qty_milli)?;
                 if let Some(source) = from_sale {
-                    if line["barcode"] != source[index]["b"] || money(&source[index]["p"]) != Some(unit) || exact_i64(&source[index]["q"]) != Some(qty) { return None; }
-                } else if qty != 1 || !catalog.iter().any(|p| p["b"] == line["barcode"] && money(&p["p"]) == Some(unit)) {
+                    if line["barcode"] != source[index]["b"] || money(&source[index]["p"]) != Some(unit) || milli(&source[index]["q"]) != Some(qty_milli) { return None; }
+                } else if qty_milli != 1000 || !catalog.iter().any(|p| p["b"] == line["barcode"] && money(&p["p"]) == Some(unit)) {
                     return None;
                 }
                 if !lots_ids.insert(Some(id(&lot["id"])?)) || !json_equivalent(&lot["id"], &line["lotId"]) || !json_equivalent(&lot["customerId"], customer_id) ||
                     id(&lot["saleId"]) != id(&added["referenceId"]) || lot["barcode"] != line["barcode"] ||
-                    exact_i64(&lot["originalQuantity"])? != qty || exact_i64(&lot["highestAppliedUnitPriceCents"])? != unit ||
-                    exact_i64(&lot["originalUnitPriceCents"])? != unit || nonneg(&line["lineCents"])? != line_cents ||
-                    nonneg(&lot["outstandingCents"])? > line_cents { return None; }
-                total = total.checked_add(line_cents)?;
+                    milli(&lot["originalQuantity"])? != qty_milli || exact_i64(&lot["highestAppliedUnitPriceCents"])? != unit ||
+                    exact_i64(&lot["originalUnitPriceCents"])? != unit || nonneg(&line["lineCents"])? != lc ||
+                    nonneg(&lot["outstandingCents"])? > lc { return None; }
+                total = total.checked_add(lc)?;
             }
             if total != debit { return None; }
         }
@@ -895,5 +931,50 @@ mod tests {
         for _ in 0..3 { assert!(session.check(&mem,"0000").unwrap().is_none()); }
         assert!(session.status(false).retry_ms > 0);
         assert!(session.check(&mem,"0944").unwrap().is_none());
+    }
+
+    #[test]
+    fn fractional_measured_sales_and_authorized_discounts_are_validated() {
+        let product = json!({"b":"2001000000015","n":"Açık Vida","p":200,"u":"Kilogram","s":10,"stockTracked":true,"k":20});
+        let customer = json!({"id":"customer-1","name":"Örnek nalbur","active":true,"riskLimit":0});
+        let mut mem = Kv::new();
+        apply(&mut mem, vec![
+            value_op(PRODUCT, json!([product])),
+            value_op(SALE, json!([])),
+            value_op(CARI, json!({"schemaVersion":1,"lastId":1,"customers":[customer],"entries":[],"lots":[]})),
+            value_op(STOCK, json!({"trackStock":true,"allowNegativeStock":false,"allowCashierDiscount":false}))
+        ]);
+
+        let cash_sale = json!({"id":"frac-1","at":1000,"d":"28.11.2026","total":70.0,"paid":100.0,"change":30.0,
+            "paymentMethod":"cash","customerId":null,"items":[
+                {"b":"2001000000015","n":"Açık Vida","p":200,"q":0.35,"u":"Kilogram","totalCents":7000,"k":20}]});
+        let after_cash_stock = json!([{"b":"2001000000015","n":"Açık Vida","p":200,"u":"Kilogram","s":9.65,"stockTracked":true,"k":20}]);
+        let append_cash = [value_op(PRODUCT, after_cash_stock.clone()), set(MARKER, "frac-1")];
+        assert_eq!(authorize_append_sale(&mem, &cash_sale, &append_cash, false).unwrap(), "frac-1");
+
+        // Sepet iskontosu kilitliyken kasiyer için reddedilir, yönetici veya ayarla izinliyken kabul edilir.
+        let disc_sale = json!({"id":"frac-disc","at":1005,"d":"28.11.2026","total":65.0,"paid":65.0,"change":0,
+            "discountCents":500,"paymentMethod":"cash","customerId":null,"items":[
+                {"b":"2001000000015","n":"Açık Vida","p":200,"q":0.35,"u":"Kilogram","totalCents":7000,"k":20}]});
+        let append_disc = [value_op(PRODUCT, after_cash_stock), set(MARKER, "frac-disc")];
+        assert!(authorize_append_sale(&mem, &disc_sale, &append_disc, false).is_err());
+        assert_eq!(authorize_append_sale(&mem, &disc_sale, &append_disc, true).unwrap(), "frac-disc");
+
+        apply(&mut mem, vec![value_op(STOCK, json!({"trackStock":true,"allowNegativeStock":false,"allowCashierDiscount":true}))]);
+        assert_eq!(authorize_append_sale(&mem, &disc_sale, &append_disc, false).unwrap(), "frac-disc");
+
+        // Ondalıklı veresiye satış + cari lot
+        let cari_sale = json!({"id":"frac-cari","at":1010,"d":"28.11.2026","total":70.0,"paid":0,"change":0,
+            "paymentMethod":"cari","customerId":"customer-1","items":[
+                {"b":"2001000000015","n":"Açık Vida","p":200,"q":0.35,"u":"Kilogram","totalCents":7000,"k":20}]});
+        let entry = json!({"id":"entry-3","referenceId":"frac-cari","type":"credit_sale","at":1010,"customerId":"customer-1",
+            "debitCents":7000,"creditCents":0,"balanceCents":7000,"details":{"items":[{"lotId":"lot-2","barcode":"2001000000015",
+                "quantity":0.35,"unitPriceCents":20000,"lineCents":7000}]}});
+        let lot = json!({"id":"lot-2","saleId":"frac-cari","customerId":"customer-1","barcode":"2001000000015","originalQuantity":0.35,
+            "originalUnitPriceCents":20000,"highestAppliedUnitPriceCents":20000,"outstandingCents":7000,"closedAt":null});
+        let next_cari = json!({"schemaVersion":1,"lastId":3,"customers":[customer],"entries":[entry],"lots":[lot]});
+        let append_cari = [value_op(PRODUCT, json!([{"b":"2001000000015","n":"Açık Vida","p":200,"u":"Kilogram","s":9.65,"stockTracked":true,"k":20}])),
+            value_op(CARI, next_cari), set(MARKER, "frac-cari")];
+        assert_eq!(authorize_append_sale(&mem, &cari_sale, &append_cari, false).unwrap(), "frac-cari");
     }
 }

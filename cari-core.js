@@ -6,6 +6,14 @@
   const clone = (value) => JSON.parse(JSON.stringify(value));
   const cents = (value) => Math.round(Number(value || 0) * 100);
   const money = (valueInCents) => Number(valueInCents || 0) / 100;
+  const toMilli = (value) => {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return null;
+    const scaled = n * 1000;
+    const rounded = Math.round(scaled);
+    return Math.abs(scaled - rounded) <= 1e-6 && Number.isSafeInteger(rounded) ? rounded : null;
+  };
+  const lineTotalCents = (unitPriceCents, qtyMilli) => Number((BigInt(unitPriceCents) * BigInt(qtyMilli) + 500n) / 1000n);
 
   function createState() {
     return { schemaVersion: 1, lastId: 0, customers: [], lots: [], entries: [] };
@@ -191,10 +199,13 @@
     const entryItems = [];
 
     for (const item of items) {
-      const quantity = Number(item.quantity || item.q || 0);
+      const rawQty = item.quantity != null ? item.quantity : item.q;
+      const qtyMilli = toMilli(rawQty);
+      const quantity = qtyMilli !== null ? qtyMilli / 1000 : NaN;
       const unitPriceCents = cents(item.unitPrice != null ? item.unitPrice : item.p);
       const barcode = String(item.barcode != null ? item.barcode : item.b || '');
-      const lineCents = Math.round(quantity * unitPriceCents);
+      const lineCents = qtyMilli !== null && Number.isSafeInteger(unitPriceCents) && unitPriceCents >= 0
+        ? lineTotalCents(unitPriceCents, qtyMilli) : NaN;
       if (!Number.isFinite(quantity) || quantity <= 0 || unitPriceCents < 0 ||
           !Number.isSafeInteger(lineCents) || !Number.isSafeInteger(totalCents + lineCents) || !barcode) {
         throw new Error('Cari satış ürün bilgisi geçersiz.');

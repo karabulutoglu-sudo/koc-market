@@ -123,3 +123,49 @@ test('native startup normalizes existing data once and recovers stored values wi
   assert.deepEqual(startupMigrations(disk,html,400),[]);
   assert.ok(JSON.parse(Object.fromEntries(startupMigrations({},html,50))['koc-prods']).length > 200);
 });
+
+test('fractional measured quantities, stock delta, cari lots and authorized cart discounts validate cleanly', () => {
+  const cable = [{ b:'2001000000015', n:'Bakır Kablo', c:'Hırdavat', u:'Metre', p:200, k:20, s:10, stockTracked:true }];
+  const cust = cari.addCustomer(cari.createState(), { id:'c-nalbur', name:'Yılmaz Elektrik', createdAt:100 });
+  const memory = Object.fromEntries(encoded({
+    'koc-prods': cable,
+    'koc-sales': [],
+    'koc-cari-state': cust,
+    'koc-operational-settings': { trackStock:true, allowNegativeStock:false, allowCashierDiscount:false }
+  }));
+
+  const measuredSale = {
+    id:'m-1', at:200, d:'28.11.2026 10:00', paymentMethod:'cash', customerId:null,
+    items:[{ b:'2001000000015', n:'Bakır Kablo', p:200, q:0.35, k:20, totalCents:7000 }],
+    total:70, paid:100, change:30
+  };
+  assert.doesNotThrow(() => assertAuthorized(memory, encoded({
+    'koc-prods': [{ ...cable[0], s:9.65 }],
+    'koc-sales': [measuredSale]
+  }), false));
+
+  const discountedSale = { ...measuredSale, id:'m-2', discountCents:500, total:65, paid:65, change:0 };
+  const discOps = encoded({ 'koc-prods': [{ ...cable[0], s:9.65 }], 'koc-sales': [discountedSale] });
+  assert.throws(() => assertAuthorized(memory, discOps, false), /Yönetici yetkisi/);
+  assert.doesNotThrow(() => assertAuthorized(memory, discOps, true));
+
+  const allowMemory = {
+    ...memory,
+    'koc-operational-settings': JSON.stringify({ trackStock:true, allowNegativeStock:false, allowCashierDiscount:true })
+  };
+  assert.doesNotThrow(() => assertAuthorized(allowMemory, discOps, false));
+
+  const cariMeasured = {
+    id:'m-3', at:300, d:'28.11.2026 10:05', paymentMethod:'cari', customerId:'c-nalbur',
+    items:[{ b:'2001000000015', n:'Bakır Kablo', p:200, q:3.5, k:20, totalCents:70000 }],
+    total:700, paid:0, change:0
+  };
+  const nextCari = cari.addCreditSale(cust, {
+    customerId:'c-nalbur', saleId:'m-3', at:300, items:cariMeasured.items, description:'Veresiye satış'
+  });
+  assert.doesNotThrow(() => assertAuthorized(memory, encoded({
+    'koc-prods': [{ ...cable[0], s:6.5 }],
+    'koc-sales': [cariMeasured],
+    'koc-cari-state': nextCari
+  }), false));
+});

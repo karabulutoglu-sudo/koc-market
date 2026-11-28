@@ -199,9 +199,11 @@ function authorized(mem,entries,admin) {
   if (records.has(SALE)) {
     const old = parse(mem[SALE],[]);
     const [latest,...rest] = records.get(SALE);
-    if (!validSale(latest) || !equal(rest,old) || old.some(row => String(row.id) === String(latest.id))) return false;
+    const settings = parse(mem[STOCK],{});
+    const allowDiscount = admin || settings.allowCashierDiscount === true;
+    if (!validSale(latest, allowDiscount) || !equal(rest,old) || old.some(row => String(row.id) === String(latest.id))) return false;
     const before = parse(mem[PRODUCT],[]);
-    if (!equal(expectedStock(before,latest,parse(mem[STOCK],{})),records.get(PRODUCT) ?? before)) return false;
+    if (!equal(expectedStock(before,latest,settings),records.get(PRODUCT) ?? before)) return false;
     sale = latest;
   } else if (records.has(PRODUCT)) return false;
   if (records.has(CARI)) {
@@ -233,34 +235,55 @@ function matchesBackup(backup,read) {
   return equal(backup.cariState,empty);
 }
 
-function validSale(sale) {
+function toMilli(value) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  const scaled = value * 1000;
+  const rounded = Math.round(scaled);
+  return Math.abs(scaled - rounded) <= 1e-6 && Number.isSafeInteger(rounded) ? rounded : null;
+}
+
+function calcLineCents(unitCents, qtyMilli) {
+  return Number((BigInt(unitCents) * BigInt(qtyMilli) + 500n) / 1000n);
+}
+
+function validSale(sale, allowDiscount = false) {
   if (!isObject(sale) || !['string','number'].includes(typeof sale.id) || !String(sale.id) ||
       !Number.isSafeInteger(sale.at) || typeof sale.d !== 'string' || !Array.isArray(sale.items) || !sale.items.length) return false;
   let sum = 0;
   for (const item of sale.items) {
-    if (typeof item.b !== 'string' || !item.b || !Number.isSafeInteger(item.q) || item.q <= 0 ||
+    const qm = toMilli(item.q);
+    if (typeof item.b !== 'string' || !item.b || qm === null || qm <= 0 ||
         !Number.isFinite(item.k) || item.k < 0 || item.k > 100 || !Number.isFinite(item.p) || item.p < 0 ||
-        item.totalCents !== Math.round(item.p*100)*item.q) return false;
+        item.totalCents !== calcLineCents(Math.round(item.p*100), qm)) return false;
     sum += item.totalCents;
   }
-  if (!Number.isSafeInteger(sum) || Math.round(sale.total*100) !== sum || !Number.isFinite(sale.paid) ||
-      !Number.isFinite(sale.change) || sale.paid < 0 || sale.change < 0) return false;
+  const disc = sale.discountCents == null ? 0 : sale.discountCents;
+  if (!Number.isSafeInteger(disc) || disc < 0 || (disc > 0 && (!allowDiscount || disc >= sum || sale.paymentMethod === 'cari'))) return false;
+  const netTotal = sum - disc;
+  if (!Number.isSafeInteger(sum) || !Number.isSafeInteger(netTotal) || Math.round(sale.total*100) !== netTotal ||
+      !Number.isFinite(sale.paid) || !Number.isFinite(sale.change) || sale.paid < 0 || sale.change < 0) return false;
   const paid = Math.round(sale.paid*100);
   const change = Math.round(sale.change*100);
-  if (sale.paymentMethod === 'cash') return paid >= sum && change === paid-sum && sale.customerId == null;
-  if (sale.paymentMethod === 'card') return paid === sum && change === 0 && sale.customerId == null;
-  return sale.paymentMethod === 'cari' && paid === 0 && change === 0 && typeof sale.customerId === 'string' && !!sale.customerId;
+  if (sale.paymentMethod === 'cash') return paid >= netTotal && change === paid-netTotal && sale.customerId == null;
+  if (sale.paymentMethod === 'card') return paid === netTotal && change === 0 && sale.customerId == null;
+  return sale.paymentMethod === 'cari' && disc === 0 && paid === 0 && change === 0 && typeof sale.customerId === 'string' && !!sale.customerId;
 }
 
 function expectedStock(catalog,sale,settings) {
   if (settings.trackStock === false) return catalog;
   const qty = new Map();
-  for (const item of sale.items) qty.set(item.b,(qty.get(item.b)||0)+item.q);
+  for (const item of sale.items) {
+    const qm = toMilli(item.q);
+    if (qm === null || qm <= 0) throw new Error(ADMIN_REQUIRED);
+    qty.set(item.b,(qty.get(item.b)||0)+qm);
+  }
   return catalog.map(p => {
     if (!qty.has(p.b) || !(p.stockTracked === true || (p.stockTracked == null && Number(p.s)>0))) return p;
-    const s = Number(p.s)-qty.get(p.b);
-    if (!Number.isSafeInteger(s) || (s < 0 && settings.allowNegativeStock !== true)) throw new Error(ADMIN_REQUIRED);
-    return {...p,s,stockTracked:true};
+    const sm = toMilli(Number(p.s ?? 0));
+    if (sm === null) throw new Error(ADMIN_REQUIRED);
+    const rem = sm - qty.get(p.b);
+    if (!Number.isSafeInteger(rem) || (rem < 0 && settings.allowNegativeStock !== true)) throw new Error(ADMIN_REQUIRED);
+    return {...p,s:rem/1000,stockTracked:true};
   });
 }
 

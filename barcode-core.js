@@ -13,7 +13,7 @@
   }
 
   function isAppendableKey(key) {
-    return typeof key === 'string' && key.length === 1 && /[\w\d*xX×]/.test(key);
+    return typeof key === 'string' && key.length === 1 && /[\w\d*xX×#.,]/.test(key);
   }
 
   return { normalize, isTerminator, isAppendableKey };

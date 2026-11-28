@@ -423,7 +423,7 @@ input::placeholder { color: var(--soft); }
 .add-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 
 /* Toast */
-.toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 9999; padding: 10px 28px; border-radius: 10px; font-weight: 700; font-size: 15px; color: #fff; box-shadow: 0 4px 24px rgba(0,0,0,.3); animation: slideIn .3s ease; }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; pointer-events: none; padding: 10px 28px; border-radius: 10px; font-weight: 700; font-size: 15px; color: #fff; box-shadow: 0 4px 24px rgba(0,0,0,.3); animation: slideIn .3s ease; }
 .toast-ok { background: var(--green); }
 .toast-err { background: var(--red); }
 @keyframes slideIn { from { opacity: 0; transform: translate(-50%, -10px); } to { opacity: 1; transform: translate(-50%, 0); } }
@@ -560,14 +560,14 @@ body{background:var(--bg);font-family:Inter,"Segoe UI",Tahoma,sans-serif;color:v
 .section{border-radius:14px;overflow:hidden}
 .section.active{animation:premiumIn .15s ease-out}@keyframes premiumIn{from{opacity:.7;transform:translateY(2px)}to{opacity:1;transform:none}}
 
-/* ── Satış Ekranı: Üst Çubuk + 2 Sütun / Açılır Hızlı Satış ── */
+/* ── Satış Ekranı: Üst Çubuk + 2 Sütun / Yan Yana Barkodsuz Paneli ── */
 #sec-sale{gap:10px}
 .sale-topbar{
-  display:flex;align-items:center;gap:8px;padding:8px 10px;
+  display:flex;align-items:center;gap:10px;padding:8px 10px;
   background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-sm);flex-shrink:0;
 }
 .barcode-wrap{
-  flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;
+  position:relative;flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;
   background:#F8FAFB;border:1.5px solid #B8D8D3;border-radius:9px;padding:3px 4px 3px 12px;box-shadow:none;
 }
 .barcode-wrap:focus-within{background:#fff;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-light)}
@@ -575,24 +575,35 @@ body{background:var(--bg);font-family:Inter,"Segoe UI",Tahoma,sans-serif;color:v
 .barcode-wrap input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);font-size:15.5px;font-weight:700;padding:8px 0;letter-spacing:.2px;outline:0}
 .barcode-wrap input::placeholder{color:var(--soft);font-weight:500;font-size:13.5px}
 .barcode-btn{
-  padding:0 18px;min-height:40px;border-radius:7px;border:0;
+  padding:0 18px;min-height:42px;border-radius:7px;border:0;
   background:#007364;color:#fff;font-weight:800;font-size:13.5px;box-shadow:none;flex-shrink:0;
 }
 .barcode-btn:hover{background:#006255;transform:none}
 
-.qs-top-btn,.misc-top-btn{
-  display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 13px;border-radius:9px;
-  font-weight:800;font-size:13px;white-space:nowrap;flex-shrink:0;border:1.5px solid var(--border);
-  background:#fff;color:var(--text);
+.barcode-suggest{
+  position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:90;
+  background:#fff;border:1.5px solid var(--accent);border-radius:11px;
+  box-shadow:0 12px 28px rgba(10,32,49,.16);max-height:310px;overflow-y:auto;padding:5px;
 }
-.qs-top-btn svg,.misc-top-btn svg{width:17px;height:17px;flex-shrink:0}
-.qs-top-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-light)}
-.qs-top-btn.open{background:#0A2031;border-color:#0A2031;color:#fff}
-.qs-kbd{font-size:10px;font-weight:800;padding:2px 5px;border-radius:4px;background:rgba(10,32,50,.08);color:var(--muted)}
-.qs-top-btn.open .qs-kbd{background:rgba(255,255,255,.16);color:#D7EFEA}
-.qs-cd{font-size:11px;font-weight:800;color:#7CD6C6}
-.misc-top-btn{border-color:#9AD4CC;background:var(--accent-light);color:#006456}
+.barcode-suggest-item{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:9px 12px;border:0;border-radius:8px;background:transparent;text-align:left;color:var(--text);
+}
+.barcode-suggest-item:hover,.barcode-suggest-item.active{background:var(--accent-light)}
+.barcode-suggest-name{font-size:13.5px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.barcode-suggest-meta{font-size:11.5px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+.barcode-suggest-price{font-size:14.5px;font-weight:800;color:#007364;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+.misc-top-btn{
+  display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border-radius:9px;
+  font-weight:800;font-size:14.5px;white-space:nowrap;flex-shrink:0;
+  border:1.5px solid #008977;background:#E6F4F1;color:#006456;transition:all .15s;
+}
+.misc-top-btn svg{width:18px;height:18px;flex-shrink:0}
 .misc-top-btn:hover{background:#D5EEE9;border-color:var(--accent)}
+.misc-top-btn.open{background:#0A2031;border-color:#0A2031;color:#fff}
+.qs-kbd{font-size:10px;font-weight:800;padding:2px 6px;border-radius:4px;background:rgba(10,32,50,.08);color:var(--muted)}
+.misc-top-btn.open .qs-kbd{background:rgba(255,255,255,.16);color:#D7EFEA}
 
 .mult-indicator{
   padding:6px 12px;border-radius:9px;background:#FFF4E5;border:1px solid #F0BE73;
@@ -604,15 +615,16 @@ body{background:var(--bg);font-family:Inter,"Segoe UI",Tahoma,sans-serif;color:v
   flex:1 1 0;min-width:0;display:flex;flex-direction:column;
   background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-sm);overflow:hidden;
 }
-.qs-panel{
-  display:none;flex:0 0 340px;min-width:0;flex-direction:column;
-  background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-sm);overflow:hidden;
+.misc-panel{
+  display:none;flex:0 0 430px;min-width:0;flex-direction:column;
+  background:#fff;border:1.5px solid #9AD4CC;border-radius:14px;box-shadow:var(--shadow-md);overflow:hidden;
 }
-.sale-wrap.qs-open .qs-panel{display:flex}
+.sale-wrap.misc-open .misc-panel{display:flex}
 .sale-right{
-  flex:0 0 335px;display:flex;flex-direction:column;
-  background:#0E2638;border:1px solid #16364D;border-radius:14px;box-shadow:var(--shadow-md);overflow:hidden;
+  flex:0 0 410px;display:flex;flex-direction:column;
+  background:#0E2638;border:1px solid #16364D;border-radius:14px;box-shadow:var(--shadow-md);overflow-x:hidden;overflow-y:auto;
 }
+.sale-wrap.misc-open .sale-right{flex:0 0 375px}
 
 .cart-head{
   display:grid;grid-template-columns:1fr 94px 128px 94px 36px;gap:8px;align-items:center;
@@ -649,69 +661,60 @@ body{background:var(--bg);font-family:Inter,"Segoe UI",Tahoma,sans-serif;color:v
 .del-btn:hover{background:#FADAD7}
 
 .action-row{
-  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;
-  padding:8px 10px;background:#fff;border-top:1px solid var(--border);border-bottom:0;flex-shrink:0;
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;
+  padding:10px 12px;background:#fff;border-top:1px solid var(--border);border-bottom:0;flex-shrink:0;
 }
 .act-btn{
-  min-height:40px;padding:6px 6px;border-radius:8px;border:1px solid var(--border);background:#F8FAFB;
-  color:var(--text);font-weight:700;font-size:12px;display:inline-flex;align-items:center;justify-content:center;gap:5px;position:relative;white-space:nowrap;
+  min-height:54px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--border);background:#F8FAFB;
+  color:var(--text);font-weight:800;font-size:14.5px;display:inline-flex;align-items:center;justify-content:center;gap:6px;position:relative;white-space:nowrap;
 }
-.act-btn svg{width:15px;height:15px;flex-shrink:0}
+.act-btn svg{width:17px;height:17px;flex-shrink:0}
 .act-btn:hover{transform:none;border-color:var(--accent);background:#fff;box-shadow:var(--shadow-sm)}
 .act-btn.hold{color:#9E540B;border-color:#E7CDA9;background:#FFF9F0}
 .act-btn.resume{color:#0C6E4D;border-color:#B4DDD0;background:#F2FAF7}
 .act-btn.price{color:#5A3D9A;border-color:#CFC3EC;background:#F7F4FC}
 .act-btn.price.active{background:#5A3D9A;color:#fff;border-color:#5A3D9A}
-.act-btn.misc{color:#006B5D;border-color:#A8DBD4;background:var(--accent-light)}
 .act-btn.disc{color:#154C79;border-color:#BFD4E6;background:#F2F7FB}
 .act-btn.cancel{color:#A93232;border-color:#E8C2C2;background:#FCF4F4}
 .act-badge{position:absolute;top:-6px;right:-4px;background:var(--red);color:#fff;border-radius:999px;min-width:19px;height:19px;padding:0 5px;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid #fff}
 
-/* ── Açılır Hızlı Satış Orta Sütun ── */
-.qs-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#F7F9FA;border-bottom:1px solid var(--border)}
-.qs-panel-title{font-size:13px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:7px}
+/* ── Yan Yana Barkodsuz & Ölçülü Orta Panel Başlık ── */
+.qs-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#0A2031;color:#fff;border-bottom:1px solid #16364D;flex-shrink:0}
+.qs-panel-title{font-size:13.5px;font-weight:800;color:#fff;display:flex;align-items:center;gap:7px}
 .qs-panel-tools{display:flex;align-items:center;gap:6px}
-.qs-mini-btn{padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:#fff;color:var(--muted);font-size:11px;font-weight:700}
-.qs-mini-btn.active{background:var(--accent-light);border-color:var(--accent);color:var(--accent2)}
-.quick-head{padding:8px 10px 6px;border-bottom:1px solid var(--border);background:#fff!important}
-.cat-filters{display:flex;gap:4px;overflow-x:auto;padding-bottom:3px}
-.cat-btn{padding:5px 9px;border-radius:999px;border:1px solid var(--border);background:#F7F9FA;color:var(--muted);font-size:11.5px;font-weight:700;white-space:nowrap}
-.cat-btn.active{background:#007364;color:#fff;border-color:#007364}
-.quick-grid{flex:1;min-height:0;overflow-y:auto;padding:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-content:start;background:#F7F9FA!important}
-.quick-btn{padding:10px 9px;border-radius:9px;background:#fff;border:1px solid var(--border);text-align:left;display:flex;flex-direction:column;justify-content:space-between;min-height:76px;box-shadow:none}
-.quick-btn:hover{border-color:var(--accent);background:#FAFEFD;transform:none;box-shadow:var(--shadow-sm)}
-.quick-name{font-size:12.5px;font-weight:700;color:var(--text);line-height:1.25;margin-bottom:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.quick-price{font-size:14px;font-weight:800;color:#007364;font-variant-numeric:tabular-nums}
-.quick-stock{font-size:10.5px;color:var(--soft);margin-top:2px}
+.qs-mini-btn{padding:5px 10px;border-radius:7px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#E6F4F1;font-size:11.5px;font-weight:700;cursor:pointer}
+.qs-mini-btn:hover{background:rgba(255,255,255,.2);color:#fff}
+.qs-mini-btn.active{background:#E67E22;border-color:#E67E22;color:#fff}
+.qs-mini-btn.primary{background:#008977;border-color:#15A996;color:#fff}
 
 /* ── Sağ Koyu Petrol Ödeme Kartı (#0E2638) ── */
-#cartSummary{background:#0E2638;color:#fff;border-bottom:1px solid #1C3E57;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:none}
+#cartSummary{background:#0E2638;color:#fff;border-bottom:1px solid #1C3E57;padding:14px 16px 12px;display:flex;flex-direction:column;gap:8px;box-shadow:none}
 #cartSummary.hidden{display:none!important}
-.cart-sum-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.cart-sum-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .cart-sum-left{flex:1;min-width:0;text-align:left;padding:0}
-.cart-sum-count{display:flex;align-items:baseline;justify-content:flex-start;gap:6px;margin-bottom:4px}
+.cart-sum-count{display:flex;align-items:baseline;justify-content:flex-start;gap:6px;margin-bottom:0}
 .cart-sum-num{font-size:18px;font-weight:800;color:#7CD6C6;line-height:1;font-variant-numeric:tabular-nums}
-.cart-sum-lbl{font-size:12px;font-weight:700;color:#9BB8C7;text-transform:none;letter-spacing:.2px}
-.cart-sum-subrow{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#9BB8C7;margin-bottom:2px}
-.cart-sum-disc{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#F8C675;font-weight:700;padding:3px 7px;border-radius:6px;background:rgba(248,198,117,.12);margin-bottom:4px}
+.cart-sum-lbl{font-size:12.5px;font-weight:700;color:#9BB8C7;text-transform:none;letter-spacing:.2px}
+.cart-sum-subrow{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:#9BB8C7}
+.cart-sum-disc{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:#F8C675;font-weight:700;padding:4px 8px;border-radius:6px;background:rgba(248,198,117,.12)}
 .cart-sum-disc button{border:0;background:transparent;color:#F8C675;font-weight:800;font-size:12px;padding:0 4px}
-.cart-sum-total{font-size:clamp(28px,2.8vw,38px);font-weight:900;color:#FFFFFF;line-height:1.05;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cart-sum-total{font-size:clamp(40px,3.6vw,54px);font-weight:900;color:#FFFFFF;line-height:1.02;white-space:nowrap;letter-spacing:-1px;font-variant-numeric:tabular-nums;width:100%;overflow:hidden;text-overflow:ellipsis}
 .cart-sum-btns{display:flex;gap:6px;flex-shrink:0}
 .btn-clear{
-  width:auto;height:auto;min-height:36px;padding:0 10px;border-radius:8px;
+  width:auto;height:auto;min-height:38px;padding:0 12px;border-radius:8px;
   border:1px solid rgba(255,156,149,.35);background:rgba(201,59,59,.18);color:#FFD0CC;
-  font-size:11.5px;font-weight:700;flex-direction:row;gap:4px;
+  font-size:12.5px;font-weight:700;flex-direction:row;gap:4px;
 }
 .btn-clear .ic,.btn-pay .ic{display:none}
 .btn-pay{
-  width:auto;height:auto;min-height:36px;padding:0 12px;border-radius:8px;border:1px solid #35A595;
-  background:#007364!important;color:#fff;font-size:12px;font-weight:800;flex-direction:row;gap:4px;box-shadow:none!important;
+  width:auto;height:auto;min-height:38px;padding:0 13px;border-radius:8px;border:1px solid #35A595;
+  background:#007364!important;color:#fff;font-size:12.5px;font-weight:800;flex-direction:row;gap:4px;box-shadow:none!important;
 }
 .btn-pay:disabled,.pay-shortcut:disabled{opacity:.42;cursor:not-allowed}
 
-.pay-shortcuts{display:grid;grid-template-columns:1fr;gap:7px;margin-top:2px}
+.pay-shortcuts{display:grid;grid-template-columns:1fr;gap:8px;margin-top:2px}
 .pay-shortcut{
-  min-height:46px;padding:0 14px;border-radius:10px;font-weight:800;font-size:14.5px;
+  min-height:58px;padding:0 18px;border-radius:12px;font-weight:800;font-size:17.5px;
   display:flex;align-items:center;justify-content:space-between;border:1px solid transparent;color:#fff;
 }
 .pay-shortcut[data-pay-method="cash"]{background:#008977;border-color:#15A996}
@@ -721,23 +724,49 @@ body{background:var(--bg);font-family:Inter,"Segoe UI",Tahoma,sans-serif;color:v
 .pay-shortcut[data-pay-method="cari"]{background:rgba(201,107,20,.2);border-color:#C96B14;color:#FFD8AE}
 .pay-shortcut[data-pay-method="cari"]:hover:not(:disabled){background:rgba(201,107,20,.32)}
 
-/* ── Tuş Takımı ── */
+/* ── Tuş Takımı + Dijital Gösterge ── */
 .keypad-toggle-btn{
-  width:calc(100% - 24px);margin:10px 12px 0;min-height:38px;border:1px solid #264860;
-  border-radius:8px;background:#133249;color:#D5E6EE;font-weight:700;font-size:12.5px;text-align:left;padding:0 12px;
+  width:calc(100% - 28px);margin:8px 14px 0;min-height:40px;border:1px solid #264860;
+  border-radius:9px;background:#133249;color:#D5E6EE;font-weight:800;font-size:13px;text-align:left;padding:0 14px;flex-shrink:0;
 }
 .keypad-toggle-btn:hover{background:#19405C;color:#fff}
+#keypadSection{display:flex;flex-direction:column;gap:7px;padding:8px 14px 12px;margin-top:0;background:#0E2638}
+#keypadSection.hidden{display:none!important}
+.keypad-display{
+  background:#071826;border:1.5px solid #28526E;border-radius:9px;
+  padding:6px 11px;display:flex;flex-direction:column;gap:1px;
+}
+.keypad-display-lbl{
+  font-size:10px;font-weight:800;color:#8FB0C0;letter-spacing:.6px;
+  text-transform:uppercase;display:flex;justify-content:space-between;gap:8px;
+}
+.keypad-display-val{
+  font-size:22px;font-weight:900;color:#7CD6C6;text-align:right;
+  min-height:26px;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
 .keypad-row{
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
-  padding:10px 12px 12px;background:#0E2638;border-bottom:0;margin-top:auto;
+  padding:0;background:transparent;border-bottom:0;margin-top:0;
 }
 .keypad-btn{
-  min-height:42px;padding:0;border-radius:8px;border:1px solid #254861;
-  background:#15364E;color:#fff;font-weight:800;font-size:16px;font-variant-numeric:tabular-nums;
+  min-height:44px;padding:0;border-radius:9px;border:1px solid #254861;
+  background:#15364E;color:#fff;font-weight:900;font-size:18px;font-variant-numeric:tabular-nums;
 }
 .keypad-btn:hover{background:#1D4866;border-color:#396D91}
-.keypad-btn.clear{background:#233B4E;color:#FFD0CC;font-size:13px}
-.keypad-btn.mult{background:#8A4D12;border-color:#B7691B;color:#FFF5E6;font-size:13px}
+.keypad-btn.clear{background:#233B4E;color:#FFD0CC;font-size:13.5px}
+.keypad-btn.mult{background:#8A4D12;border-color:#B7691B;color:#FFF5E6;font-size:13.5px}
+.keypad-btn.enter{background:#007364;border-color:#15A996;color:#fff;font-size:14px}
+.sale-wrap.misc-open .act-btn{font-size:13px;padding:6px 4px;gap:4px}
+.sale-wrap.misc-open .act-btn svg{width:14px;height:14px}
+@media(max-height:820px){
+  .pay-shortcut{min-height:52px;font-size:16.5px}
+  .keypad-btn{min-height:36px;font-size:16.5px}
+  .keypad-display{padding:5px 10px}
+  .keypad-display-val{font-size:20px;min-height:24px}
+  .keypad-toggle-btn{min-height:36px;margin-top:6px}
+  #keypadSection{padding:6px 14px 10px;gap:5px}
+  .keypad-row{gap:5px}
+}
 
 /* ── Ödeme Adımı Kartı ── */
 #payArea{background:#F5F7F8;padding:16px}
@@ -790,33 +819,33 @@ body{background:var(--bg);font-family:Inter,"Segoe UI",Tahoma,sans-serif;color:v
 .prod-row-actions{display:flex;gap:5px;justify-content:flex-end}
 .small-btn{width:30px;height:30px;border-radius:7px}
 
-/* ── Barkodsuz ve Ölçülü Satış Merkezi ── */
-.misc-tabs{display:flex;gap:4px;padding:4px;background:#EFF3F5;border-radius:10px;border:1px solid var(--border);margin-bottom:12px}
-.misc-tab-btn{flex:1;min-height:38px;border:0;border-radius:7px;background:transparent;color:var(--muted);font-weight:700;font-size:12.5px;padding:6px 8px}
-.misc-tab-btn.active{background:#0A2031;color:#fff}
-.misc-filter-row{display:flex;gap:8px;align-items:center;margin-bottom:10px}
-.misc-filter-row input{flex:1;padding:9px 12px;border-radius:8px;border:1px solid var(--border);font-size:13.5px;outline:0}
+/* ── Barkodsuz ve Ölçülü Satış Yan Paneli ── */
+.misc-panel-body{flex:1;min-height:0;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px;background:#F8FAFB}
+.misc-smart-box{background:#fff;border:1.5px solid #B8D8D3;border-radius:11px;padding:10px;box-shadow:var(--shadow-sm)}
+.misc-smart-box .misc-field label{font-size:11px;margin-bottom:3px}
+.misc-smart-box .misc-field input,.misc-smart-box select.modal-input{padding:8px 10px;font-size:13.5px;border-radius:7px;margin:0}
+.misc-filter-row{display:flex;gap:8px;align-items:center}
+.misc-filter-row input{flex:1;padding:8px 11px;border-radius:8px;border:1px solid var(--border);font-size:13px;outline:0;background:#fff}
 .misc-filter-row input:focus{border-color:var(--accent)}
-.misc-cat-chips{display:flex;gap:5px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px}
+.misc-cat-chips{display:flex;gap:5px;overflow-x:auto;padding-bottom:2px}
 .misc-cat-chip{padding:4px 10px;border-radius:999px;border:1px solid var(--border);background:#fff;color:var(--muted);font-size:11.5px;font-weight:700;white-space:nowrap}
 .misc-cat-chip.active{background:var(--accent-light);border-color:var(--accent);color:var(--accent2)}
-.misc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;max-height:46vh;overflow-y:auto;padding:2px}
-.misc-card{min-height:94px;padding:11px;border-radius:11px;border:1px solid var(--border);background:#fff;box-shadow:var(--shadow-sm);align-items:flex-start;justify-content:space-between;text-align:left;gap:6px}
+.misc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:none;overflow:visible;padding:0}
+.misc-card{min-height:84px;padding:10px;border-radius:10px;border:1px solid var(--border);background:#fff;box-shadow:var(--shadow-sm);align-items:flex-start;justify-content:space-between;text-align:left;gap:5px}
 .misc-card:hover{border-color:var(--accent);background:#FAFEFD}
 .misc-card-top{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px}
 .misc-card-code{font-size:11px;font-weight:800;padding:2px 6px;border-radius:5px;background:#EEF3F6;color:#2E4B5B;font-variant-numeric:tabular-nums}
 .misc-card-measure{border:1px solid var(--border);background:#fff;color:var(--accent2);border-radius:6px;padding:2px 7px;font-size:10.5px;font-weight:800}
 .misc-card-measure:hover{background:var(--accent-light);border-color:var(--accent)}
-.misc-card-name{font-size:13.5px;font-weight:700;color:var(--text);line-height:1.25}
-.misc-card-price{font-size:16px;font-weight:800;color:#007364;font-variant-numeric:tabular-nums}
+.misc-card-name{font-size:13px;font-weight:700;color:var(--text);line-height:1.25}
+.misc-card-price{font-size:15px;font-weight:800;color:#007364;font-variant-numeric:tabular-nums}
 .misc-card-price small{font-size:11px;font-weight:600;color:var(--muted)}
 .misc-card.noprice{border-color:#D7E1E6;background:#F8FAFB}
 .misc-card.noprice .misc-card-name{color:var(--text)}
-.misc-card-warn{font-size:12px;font-weight:800;padding:3px 8px;border-radius:6px;background:#FFF4E5;color:#9A5404}
-.misc-calc-box{background:#F7F9FA;border:1px solid var(--border);border-radius:11px;padding:12px;margin-bottom:12px}
-.misc-calc-preview{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:9px;background:#0E2638;color:#fff;margin-top:8px}
-.misc-qty-chips{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
-.misc-qty-chip{padding:5px 10px;border-radius:6px;border:1px solid var(--border);background:#fff;color:var(--text);font-size:12px;font-weight:700}
+.misc-card-warn{font-size:11.5px;font-weight:800;padding:2px 7px;border-radius:6px;background:#FFF4E5;color:#9A5404}
+.misc-calc-preview{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;border-radius:9px;background:#0E2638;color:#fff;margin-top:8px}
+.misc-qty-chips{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
+.misc-qty-chip{padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:#fff;color:var(--text);font-size:11.5px;font-weight:700}
 .misc-qty-chip:hover{border-color:var(--accent);color:var(--accent2);background:var(--accent-light)}
 
 /* ── Geçmiş Kırılım Kartları & Cari & Ayarlar ── */
@@ -833,9 +862,9 @@ body{background:var(--bg);font-family:Inter,"Segoe UI",Tahoma,sans-serif;color:v
 /* ── Hızlı Ürün Ekleme Grid ── */
 .qa-panel{background:#fff;border:1.5px solid var(--accent);border-radius:12px;padding:14px;box-shadow:var(--shadow-sm)}
 .qa-grid{display:grid;grid-template-columns:1.6fr 2fr 1fr .9fr .9fr .9fr;gap:8px;margin-bottom:8px}
-.qa-grid-2{display:grid;grid-template-columns:1.3fr 1.2fr auto;gap:8px;align-items:center}
-.qa-barcode-row{display:flex;gap:5px;align-items:stretch}
-.qa-barcode-row input{flex:1;min-width:0;margin-bottom:0!important}
+.qa-grid-2{display:grid;grid-template-columns:1.4fr 1.2fr auto;gap:8px;align-items:center}
+.qa-barcode-row,.qa-cat-row{display:flex;gap:5px;align-items:stretch}
+.qa-barcode-row input,.qa-cat-row select{flex:1;min-width:0;margin-bottom:0!important}
 .qa-gen-btn{padding:0 10px;border-radius:6px;border:1px solid #9AD4CC;background:var(--accent-light);color:#006456;font-weight:800;font-size:11.5px;white-space:nowrap}
 
 /* ── Hibrit Kasa & Küçük Ekran Uyumu (900x600 / Dokunmatik POS) ── */
@@ -844,12 +873,12 @@ body{background:var(--bg);font-family:Inter,"Segoe UI",Tahoma,sans-serif;color:v
 .kasa-mode-choice small{display:block;font-weight:600;color:var(--muted);margin-top:4px}
 .kasa-mode-choice[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-light);color:#006456}
 body[data-kasa-modu="dokunmatik"] :is(.qty-btn,.del-btn){width:48px;height:48px}
-body[data-kasa-modu="dokunmatik"] :is(.act-btn,.keypad-btn,.pay-method,.pay-shortcut,.btn-finish,.btn-cancel,.cari-pay-row,.tab,.keypad-toggle-btn,.barcode-btn,.qs-top-btn,.misc-top-btn){min-height:48px}
+body[data-kasa-modu="dokunmatik"] :is(.act-btn,.keypad-btn,.pay-method,.pay-shortcut,.btn-finish,.btn-cancel,.cari-pay-row,.tab,.keypad-toggle-btn,.barcode-btn,.misc-top-btn){min-height:48px}
 body[data-kasa-modu="dokunmatik"] .header{height:60px}
 body[data-kasa-modu="dokunmatik"] .content{height:calc(100vh - 60px)}
 body[data-kasa-modu="dokunmatik"] .keypad-btn{font-size:18px}
 body[data-kasa-modu="masaustu"] :is(.qty-btn,.del-btn){width:34px;height:34px}
-@media(max-width:1120px){
+@media(max-width:1180px){
   .header{padding:0 8px;gap:6px}
   .header .sub{display:none}
   .header .brand{max-width:148px;font-size:12.5px}
@@ -860,8 +889,8 @@ body[data-kasa-modu="masaustu"] :is(.qty-btn,.del-btn){width:34px;height:34px}
   .hdr-icon-btn{padding:0 7px;font-size:11px;gap:4px;min-height:34px}
   .header #lockBtn{padding:0 8px;min-height:34px;gap:5px}
   .header #lockBtn .lock-lbl{font-size:11px}
-  .sale-right{flex:0 0 280px}
-  .qs-panel{flex:0 0 265px}
+  .sale-right,.sale-wrap.misc-open .sale-right{flex:0 0 300px}
+  .sale-wrap.misc-open .misc-panel{position:fixed;top:64px;right:12px;bottom:12px;width:min(440px,calc(100vw - 24px));z-index:80}
   .cart-head,.cart-item{grid-template-columns:minmax(0,1fr) 74px 104px 86px 32px;gap:6px;padding:8px 9px}
   body[data-kasa-modu="masaustu"] :is(.qty-btn,.del-btn){width:30px;height:30px}
   body[data-kasa-modu="masaustu"] .qty-val{min-width:34px;padding:3px 2px;font-size:13.5px}
@@ -870,15 +899,16 @@ body[data-kasa-modu="masaustu"] :is(.qty-btn,.del-btn){width:34px;height:34px}
   .qa-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .hist-breakdown{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media(max-height:660px){
+@media(max-height:680px){
   .content{padding:8px}
   #sec-sale{gap:7px}
   .sale-topbar{padding:6px 8px}
   #cartSummary{padding:10px 12px;gap:7px}
-  .pay-shortcut{min-height:40px}
-  .keypad-btn{min-height:36px}
+  .cart-sum-total{font-size:34px}
+  .pay-shortcut{min-height:46px;font-size:15px}
+  .keypad-btn{min-height:40px;font-size:16px}
   .action-row{padding:6px 8px}
-  .act-btn{min-height:36px}
+  .act-btn{min-height:44px;font-size:13px}
 }
 </style>
 </head>
@@ -940,23 +970,19 @@ body[data-kasa-modu="masaustu"] :is(.qty-btn,.del-btn){width:34px;height:34px}
 
 <div class="content">
 
-  <!-- ══ SALE — SEÇENEK B ESNEK KASA (2 SÜTUN ⇄ 3 SÜTUN HIZLI SATIŞ) ══ -->
+  <!-- ══ SALE — SEÇENEK B ESNEK KASA (2 SÜTUN ⇄ 3 SÜTUN YAN YANA BARKODSUZ) ══ -->
   <div id="sec-sale" class="section active">
     <div class="sale-topbar">
       <div class="barcode-wrap">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="8" x2="7" y2="16"/><line x1="11" y1="8" x2="11" y2="16"/><line x1="15" y1="8" x2="15" y2="16"/><line x1="17" y1="8" x2="17" y2="16"/></svg>
-        <input id="barcodeInput" placeholder="Barkod okutun veya 3,5*barkod · #01 · *50 İşçilik yazın..." onkeydown="handleBarcodeKey(event)" autofocus>
+        <input id="barcodeInput" onkeydown="handleBarcodeKey(event)" oninput="handleBarcodeInput()" placeholder="Barkod okutun, ürün adı arayın veya *50 İşçilik · #01 yazın..." autofocus>
         <button class="barcode-btn" onclick="doScan()">EKLE</button>
+        <div id="barcodeSuggest" class="barcode-suggest hidden"></div>
       </div>
-      <button type="button" class="qs-top-btn" id="qsToggleBar" onclick="toggleQuickSale()" title="Hızlı satış kataloğunu aç veya kapat (F2)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-        <span class="qs-label">Hızlı Satış</span>
-        <span class="qs-cd" id="qsCountdown"></span>
-        <span class="qs-kbd">F2</span>
-      </button>
-      <button type="button" class="misc-top-btn" onclick="openMisc()" title="Barkodsuz, ölçülü veya tutar hesaplı satış merkezi">
+      <button type="button" id="miscToggleBtn" class="misc-top-btn" onclick="toggleMiscPanel()" title="Barkodsuz, ölçülü veya tutar hesaplı satış panelini aç/kapat (F2)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
         <span>Barkodsuz / Ölçülü</span>
+        <span class="qs-kbd">F2</span>
       </button>
     </div>
     <div id="multIndicator" class="mult-indicator" style="display:none">Sonraki ürün çarpanı: <span id="multVal">1</span></div>
@@ -970,49 +996,138 @@ body[data-kasa-modu="masaustu"] :is(.qty-btn,.del-btn){width:34px;height:34px}
         <div class="cart-area" id="cartArea"></div>
         <div id="payArea" class="hidden"></div>
         <div class="action-row">
-          <button class="act-btn hold" onclick="holdSale()" title="Mevcut sepeti beklemeye al">Beklet</button>
-          <button class="act-btn resume" onclick="openHeldList()" title="Bekleyen satışı geri getir">Bekleyen<span id="heldBadge" class="act-badge" style="display:none">0</span></button>
-          <button class="act-btn price" id="priceModeBtn" onclick="togglePriceCheck()" title="Sadece fiyat sorgula">Fiyat Gör</button>
-          <button class="act-btn misc" onclick="openMisc()" title="Barkodsuz ve ölçülü satış merkezi">+ Barkodsuz</button>
-          <button class="act-btn disc" onclick="openDiscountModal()" title="Sepete iskonto veya esnaf yuvarlaması uygula">İskonto</button>
-          <button class="act-btn cancel" onclick="cancelSale()" title="Tüm satışı iptal et">İptal</button>
+          <button class="act-btn hold" onclick="holdSale()" title="Mevcut sepeti beklemeye al"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg><span>Beklet</span></button>
+          <button class="act-btn resume" onclick="openHeldList()" title="Bekleyen satışı geri getir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>Bekleyen</span><span id="heldBadge" class="act-badge" style="display:none">0</span></button>
+          <button class="act-btn price" id="priceModeBtn" onclick="togglePriceCheck()" title="Sadece fiyat sorgula"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>Fiyat Gör</span></button>
+          <button class="act-btn disc" onclick="openDiscountModal()" title="Sepete iskonto veya esnaf yuvarlaması uygula"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg><span>İskonto</span></button>
+          <button class="act-btn cancel" onclick="cancelSale()" title="Tüm satışı iptal et"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg><span>İptal</span></button>
         </div>
       </div>
 
-      <!-- ORTA (AÇILIR/KAPANIR): HIZLI SATIŞ PANELİ -->
-      <div class="qs-panel" id="qsPanel">
+      <!-- ORTA (AÇILIR/KAPANIR): BARKODSUZ & ÖLÇÜLÜ SATIŞ PANELİ -->
+      <div class="misc-panel" id="miscPanel">
         <div class="qs-panel-head">
-          <div class="qs-panel-title">Hızlı Satış Kataloğu</div>
+          <div class="qs-panel-title">Barkodsuz & Ölçülü Satış</div>
           <div class="qs-panel-tools">
-            <button type="button" class="qs-mini-btn" id="qsPinBtn" onclick="toggleQuickSalePin()" title="Otomatik kapanmayı kapat/aç">Sabitle</button>
-            <button type="button" class="qs-mini-btn" onclick="closeQuickSale()" title="Hızlı Satış panelini kapat">✕</button>
+            <button type="button" class="qs-mini-btn primary" onclick="showMiscForm('new')">+ Yeni Kart</button>
+            <button type="button" class="qs-mini-btn" id="miscManageBtn" onclick="toggleMiscManage()">Yönet</button>
+            <button type="button" class="qs-mini-btn" onclick="closeMisc()" title="Paneli kapat">✕</button>
           </div>
         </div>
-        <div class="quick-head" id="qsHead">
-          <input type="text" id="quickSearch" placeholder="Ürün veya barkod ara..." oninput="renderQuick();resetQuickSaleTimer()" style="width:100%;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:#F7F9FA;color:var(--text);font-size:12.5px;font-weight:600;outline:none;margin-bottom:6px">
-          <div class="cat-filters" id="catFilters"></div>
+
+        <div class="misc-panel-body" id="miscMainView">
+          <!-- TEK AKILLI HESAP & ANLIK GİRİŞ KUTUSU -->
+          <div class="misc-smart-box">
+            <div id="miscQuickLabels" class="misc-qty-chips" style="margin-top:0;margin-bottom:8px"></div>
+            <div style="display:grid;grid-template-columns:1.4fr .8fr .7fr;gap:6px;margin-bottom:7px">
+              <div class="misc-field" style="margin:0"><label>Ürün / İşlem Adı</label><input id="calcName" placeholder="Muhtelif / Kablo / İşçilik" onkeydown="if(event.key==='Enter')addMiscSmart()"></div>
+              <div class="misc-field" style="margin:0"><label>Birim</label><select id="calcUnit" class="modal-input" onchange="updateCalcSummary()"></select></div>
+              <div class="misc-field" style="margin:0"><label>KDV</label><select id="calcKdv" class="modal-input"></select></div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr .85fr 1fr;gap:6px;align-items:end">
+              <div class="misc-field" style="margin:0"><label>Birim Fiyat (₺)</label><input id="calcUnitPrice" type="text" inputmode="decimal" placeholder="Opsiyonel" oninput="syncCalcFromPriceOrQty()" onkeydown="if(event.key==='Enter')addMiscSmart()"></div>
+              <div class="misc-field" style="margin:0"><label>Miktar</label><input id="calcQty" type="text" inputmode="decimal" value="1" oninput="syncCalcFromPriceOrQty()" onkeydown="if(event.key==='Enter')addMiscSmart()"></div>
+              <div class="misc-field" style="margin:0"><label>Toplam Tutar (₺)</label><input id="calcTargetTotal" type="text" inputmode="decimal" placeholder="Örn: 70" oninput="syncCalcFromTargetTotal()" onkeydown="if(event.key==='Enter')addMiscSmart()"></div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:6px">
+              <div class="misc-qty-chips" style="margin:0">
+                <button type="button" class="misc-qty-chip" onclick="bumpCalcQty(0.25)">+0,25</button>
+                <button type="button" class="misc-qty-chip" onclick="bumpCalcQty(0.5)">+0,5</button>
+                <button type="button" class="misc-qty-chip" onclick="bumpCalcQty(1)">+1</button>
+                <button type="button" class="misc-qty-chip" onclick="bumpCalcQty(5)">+5</button>
+              </div>
+              <div class="misc-qty-chips" style="margin:0">
+                <button type="button" class="misc-qty-chip" onclick="setCalcTarget(50)">50 ₺</button>
+                <button type="button" class="misc-qty-chip" onclick="setCalcTarget(100)">100 ₺</button>
+                <button type="button" class="misc-qty-chip" onclick="setCalcTarget(250)">250 ₺</button>
+              </div>
+            </div>
+            <div class="misc-calc-preview">
+              <div id="calcSummaryText" style="font-size:12px;color:#B9D3DE">Birim fiyat + miktar veya toplam tutar girin</div>
+              <div id="calcSummaryTotal" class="tnum" style="font-size:20px;font-weight:900;color:#fff;white-space:nowrap">0,00 ₺</div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px">
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--accent2);cursor:pointer">
+                <input type="checkbox" id="calcSaveCard" style="width:15px;height:15px">
+                <span>Hızlı kartlara kaydet</span>
+              </label>
+              <button type="button" onclick="addMiscSmart()" style="min-height:38px;padding:0 16px;border-radius:8px;border:0;background:#007364;color:#fff;font-weight:800;font-size:13px;white-space:nowrap">＋ Sepete Ekle (Enter)</button>
+            </div>
+          </div>
+
+          <!-- KAYITLI HIZLI KARTLAR -->
+          <div class="misc-filter-row">
+            <input id="miscSearch" placeholder="Kayıtlı kart, birim veya #01 ara..." oninput="renderMiscGrid()">
+          </div>
+          <div id="miscCatChips" class="misc-cat-chips"></div>
+          <div id="miscGridNote" class="misc-note" style="font-size:11.5px;margin:0">Adet kartı tek tıkla sepete gider; kg/metre kartları üst hesap kutusunu doldurur.</div>
+          <div id="miscGrid" class="misc-grid"></div>
         </div>
-        <div class="quick-grid" id="quickGrid"></div>
+
+        <!-- KART EKLE / DÜZENLE FORMU -->
+        <div class="misc-panel-body" id="miscFormPane" style="display:none">
+          <div class="misc-form-head" style="margin-bottom:4px">
+            <button type="button" class="misc-back-btn" style="padding:7px 12px;font-size:13px" onclick="showMiscMain()">‹ Geri</button>
+            <div class="modal-title" id="miscFormTitle" style="flex:1;margin:0;color:var(--text);font-size:15px">Yeni Barkodsuz Kart</div>
+          </div>
+          <div id="miscEditBanner" class="misc-edit-banner" style="display:none;margin-bottom:4px">
+            <span>Düzenleme modu — <b id="miscEditName"></b></span>
+            <button type="button" onclick="cancelEditMisc()">Yeni Ekle</button>
+          </div>
+          <div id="miscFormSuggest" class="misc-form-suggest" style="margin-bottom:4px"></div>
+          <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px">
+            <div class="misc-field" style="margin:0"><label>Kart / Ürün Adı</label><input type="text" id="miscName" style="padding:9px 10px;font-size:14px" placeholder="Örn: Açık Vida 4x40 veya Kesim"></div>
+            <div class="misc-field" style="margin:0"><label>Kısa Kod (#)</label><input type="text" id="miscShortCode" style="padding:9px 10px;font-size:14px" placeholder="Otomatik (#01)"></div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div class="misc-field" style="margin:0"><label>Kart Türü</label><select id="miscPriceMode" class="modal-input" style="margin:0;padding:9px" onchange="syncMiscFormMode()"><option value="fixed">Sabit Birim Fiyat</option><option value="open">Serbest Tutar (İşçilik)</option></select></div>
+            <div class="misc-field" id="miscPriceFieldWrap" style="margin:0"><label>Birim Fiyat (₺)</label><input type="text" inputmode="decimal" id="miscPrice" style="padding:9px 10px;font-size:14px" placeholder="0,00" onkeydown="if(event.key==='Enter')addMiscItem()"></div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div class="misc-field" style="margin:0"><label>Birim</label><select id="miscUnit" class="modal-input" style="margin:0;padding:9px"></select></div>
+            <div class="misc-field" style="margin:0"><label>Varsayılan Miktar</label><input type="text" inputmode="decimal" id="miscQty" style="padding:9px 10px;font-size:14px" value="1" onkeydown="if(event.key==='Enter')addMiscItem()"></div>
+          </div>
+          <div style="display:grid;grid-template-columns:1.4fr .8fr;gap:8px">
+            <div class="misc-field" style="margin:0"><label>Kategori</label><div class="qa-cat-row"><select id="miscCat" class="modal-input" style="padding:9px"></select><button type="button" class="qa-gen-btn" onclick="openQuickCategoryAdd('miscCat')" title="Yeni kategori ekle">+ Kategori</button></div></div>
+            <div class="misc-field" style="margin:0"><label>KDV Oranı</label><select id="miscKdv" class="modal-input" style="margin:0;padding:9px"></select></div>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--accent-light);border-radius:8px;cursor:pointer">
+            <input type="checkbox" id="miscSave" checked style="width:16px;height:16px;cursor:pointer">
+            <span style="font-size:12px;font-weight:700;color:var(--accent2)">Hızlı Kartlar listesine kaydet (Yönetici PIN)</span>
+          </label>
+          <div style="display:flex;gap:8px;margin-top:4px">
+            <button type="button" onclick="showMiscMain()" style="flex:1;padding:11px;border-radius:9px;border:1px solid var(--border);background:#fff;color:var(--muted);font-weight:700">İptal</button>
+            <button type="button" id="miscDelBtn" class="misc-del-btn" style="padding:11px" onclick="deleteMiscFromForm()">Sil</button>
+            <button type="button" id="miscSubmitBtn" onclick="addMiscItem()" style="flex:2;padding:11px;border-radius:9px;border:0;background:#007364;color:#fff;font-weight:800">Kaydet ve Ekle</button>
+          </div>
+        </div>
       </div>
 
-      <!-- SAĞ: KOYU PETROL ÖDEME ÖZETİ & TUŞ TAKIMI -->
+      <!-- SAĞ: KOYU PETROL ÖDEME ÖZETİ & DİJİTAL GÖSTERGELİ TUŞ TAKIMI -->
       <div class="sale-right">
         <div id="cartSummary"></div>
-        <button type="button" class="keypad-toggle-btn" id="keypadToggle" onclick="toggleKeypad()" aria-expanded="false" aria-controls="keypadRow">Tuş takımı</button>
-        <div class="keypad-row" id="keypadRow">
-          <button class="keypad-btn" onclick="keypadPress('1')">1</button>
-          <button class="keypad-btn" onclick="keypadPress('2')">2</button>
-          <button class="keypad-btn" onclick="keypadPress('3')">3</button>
-          <button class="keypad-btn" onclick="keypadPress('4')">4</button>
-          <button class="keypad-btn" onclick="keypadPress('5')">5</button>
-          <button class="keypad-btn" onclick="keypadPress('6')">6</button>
-          <button class="keypad-btn" onclick="keypadPress('7')">7</button>
-          <button class="keypad-btn" onclick="keypadPress('8')">8</button>
-          <button class="keypad-btn" onclick="keypadPress('9')">9</button>
-          <button class="keypad-btn" onclick="keypadPress(',')">,</button>
-          <button class="keypad-btn" onclick="keypadPress('0')">0</button>
-          <button class="keypad-btn clear" onclick="keypadClear()">⌫ SİL</button>
-          <button class="keypad-btn mult" onclick="keypadMultiply()" style="grid-column:span 3">× ÇARPI (MİKTAR)</button>
+        <button type="button" class="keypad-toggle-btn" id="keypadToggle" onclick="toggleKeypad()" aria-expanded="false" aria-controls="keypadSection">Tuş takımı</button>
+        <div id="keypadSection">
+          <div class="keypad-display" id="keypadDisplayWrap">
+            <div class="keypad-display-lbl"><span id="keypadModeLbl">BARKOD / MİKTAR</span><span id="keypadMultHint"></span></div>
+            <div class="keypad-display-val" id="keypadDisplayVal">—</div>
+          </div>
+          <div class="keypad-row" id="keypadRow">
+            <button class="keypad-btn" onclick="keypadPress('1')">1</button>
+            <button class="keypad-btn" onclick="keypadPress('2')">2</button>
+            <button class="keypad-btn" onclick="keypadPress('3')">3</button>
+            <button class="keypad-btn" onclick="keypadPress('4')">4</button>
+            <button class="keypad-btn" onclick="keypadPress('5')">5</button>
+            <button class="keypad-btn" onclick="keypadPress('6')">6</button>
+            <button class="keypad-btn" onclick="keypadPress('7')">7</button>
+            <button class="keypad-btn" onclick="keypadPress('8')">8</button>
+            <button class="keypad-btn" onclick="keypadPress('9')">9</button>
+            <button class="keypad-btn" onclick="keypadPress(',')">,</button>
+            <button class="keypad-btn" onclick="keypadPress('0')">0</button>
+            <button class="keypad-btn clear" onclick="keypadClear()">⌫ SİL</button>
+            <button class="keypad-btn mult" onclick="keypadMultiply()" style="grid-column:span 2">× ÇARPI (MİKTAR)</button>
+            <button class="keypad-btn enter" onclick="keypadEnter()">↵ EKLE</button>
+          </div>
         </div>
       </div>
     </div>
@@ -1207,8 +1322,14 @@ body[data-kasa-modu="masaustu"] :is(.qty-btn,.del-btn){width:34px;height:34px}
       <div><div class="modal-label">Birim</div><select class="modal-input" id="editUnit"></select></div>
       <div><div class="modal-label">Kritik Stok</div><input class="modal-input" id="editCriticalStock" type="text" inputmode="decimal"></div>
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      <div><div class="modal-label">Kategori</div><select class="modal-input" id="editCat" onchange="suggestKdv('editCat','editKdv')"></select></div>
+    <div style="display:grid;grid-template-columns:1.3fr .8fr;gap:8px">
+      <div>
+        <div class="modal-label">Kategori</div>
+        <div class="qa-cat-row">
+          <select class="modal-input" id="editCat" onchange="suggestKdv('editCat','editKdv')"></select>
+          <button type="button" class="qa-gen-btn" style="height:40px" onclick="openQuickCategoryAdd('editCat')" title="Yeni kategori ekle">+ Kategori</button>
+        </div>
+      </div>
       <div><div class="modal-label">KDV Oranı</div><select class="modal-input" id="editKdv"></select></div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
@@ -1220,6 +1341,24 @@ body[data-kasa-modu="masaustu"] :is(.qty-btn,.del-btn){width:34px;height:34px}
     <div style="display:flex;gap:8px;margin-top:12px">
       <button onclick="closeEdit()" style="flex:1;padding:11px;border-radius:8px;border:1px solid var(--border);background:var(--card-dark);color:var(--muted);font-weight:700">İptal</button>
       <button onclick="saveEdit()" style="flex:1;padding:11px;border-radius:8px;border:0;background:#007364;color:#fff;font-weight:800">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Category Add Modal -->
+<div id="quickCatModal" class="modal-overlay" onclick="if(event.target===this)closeQuickCategoryAdd()">
+  <div class="modal-card" style="max-width:420px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div class="modal-title" style="margin:0;color:var(--text)">Yeni Kategori Ekle</div>
+      <button type="button" onclick="closeQuickCategoryAdd()" style="border:none;background:transparent;font-size:20px;color:var(--muted);cursor:pointer">✕</button>
+    </div>
+    <div class="modal-label">Kategori Adı</div>
+    <input class="modal-input" id="quickCatName" maxlength="80" placeholder="Örn: Bağlantı Elemanları veya Hırdavat" onkeydown="if(event.key==='Enter')submitQuickCategoryAdd();if(event.key==='Escape')closeQuickCategoryAdd()">
+    <div class="modal-label">Bağlı Olduğu Üst Kategori (opsiyonel)</div>
+    <select class="modal-input" id="quickCatParent"></select>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button type="button" onclick="closeQuickCategoryAdd()" style="flex:1;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--card-dark);color:var(--muted);font-weight:700">İptal</button>
+      <button type="button" onclick="submitQuickCategoryAdd()" style="flex:1.4;padding:10px;border-radius:8px;border:0;background:#007364;color:#fff;font-weight:800">✓ Kategoriyi Ekle</button>
     </div>
   </div>
 </div>
@@ -1253,139 +1392,7 @@ body[data-kasa-modu="masaustu"] :is(.qty-btn,.del-btn){width:34px;height:34px}
   </div>
 </div>
 
-<!-- ══ BARKODSUZ VE ÖLÇÜLÜ SATIŞ MERKEZİ ══ -->
-<div id="miscOverlay" class="modal-overlay" onclick="if(event.target===this)closeMisc()">
-  <div class="modal-card" style="max-width:740px">
-    <div class="misc-head">
-      <div>
-        <div class="modal-title" style="margin-bottom:2px;color:var(--text)">Barkodsuz ve Ölçülü Satış Merkezi</div>
-        <div style="font-size:12px;color:var(--muted)">Kısa kodlar (#01), metre/kg tutar hesabı veya tek seferlik işçilik tutarı</div>
-      </div>
-      <div class="misc-head-actions">
-        <button id="miscManageBtn" class="misc-manage-btn" onclick="toggleMiscManage()" style="min-height:36px;padding:0 12px;font-size:12.5px">Yönet</button>
-        <button class="misc-x" onclick="closeMisc()" title="Kapat">✕</button>
-      </div>
-    </div>
-
-    <div class="misc-tabs" id="miscTabs">
-      <button type="button" class="misc-tab-btn active" data-misc-tab="grid" onclick="showMiscGrid()">Hızlı Kartlar (#Kod)</button>
-      <button type="button" class="misc-tab-btn" data-misc-tab="calc" onclick="showMiscCalc()">Ölçülü / Tutar Hesaplı</button>
-      <button type="button" class="misc-tab-btn" data-misc-tab="free" onclick="showMiscFree()">Serbest Tutar / İşçilik</button>
-    </div>
-
-    <!-- 1. HIZLI KARTLAR -->
-    <div id="miscGridPane">
-      <div class="misc-filter-row">
-        <input id="miscSearch" placeholder="Kart adı, birim veya #01 kod ara..." oninput="renderMiscGrid()">
-        <button type="button" class="tb-btn tb-btn--green" style="min-height:38px!important;padding:0 14px" onclick="showMiscForm('new')">+ Yeni Kart</button>
-      </div>
-      <div id="miscCatChips" class="misc-cat-chips"></div>
-      <div id="miscGridNote" class="misc-note" style="font-size:12.5px;margin-bottom:8px">Karta tıklayın doğrudan sepete eklensin; #01 yazıp Enter ile de çağırabilirsiniz.</div>
-      <div id="miscGrid" class="misc-grid"></div>
-    </div>
-
-    <!-- 2. ÖLÇÜLÜ / TUTAR HESAPLI -->
-    <div id="miscCalcPane" style="display:none">
-      <div class="misc-calc-box">
-        <div style="display:grid;grid-template-columns:1.6fr 1fr 1fr .8fr;gap:8px;margin-bottom:8px">
-          <div class="misc-field" style="margin:0"><label>Ürün / Malzeme Adı</label><input id="calcName" placeholder="Örn: Kablo 3x2.5 veya Açık Vida"></div>
-          <div class="misc-field" style="margin:0"><label>Birim Fiyat (₺)</label><input id="calcUnitPrice" type="text" inputmode="decimal" placeholder="200,00" oninput="syncCalcFromPriceOrQty('qty')"></div>
-          <div class="misc-field" style="margin:0"><label>Birim</label><select id="calcUnit" class="modal-input" style="margin:0;padding:10px" onchange="updateCalcSummary()"></select></div>
-          <div class="misc-field" style="margin:0"><label>KDV</label><select id="calcKdv" class="modal-input" style="margin:0;padding:10px"></select></div>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end">
-          <div class="misc-field" style="margin:0">
-            <label>Ölçülen / Tartılan Miktar</label>
-            <input id="calcQty" type="text" inputmode="decimal" value="1" placeholder="Örn: 3,5" oninput="syncCalcFromPriceOrQty('qty')" onkeydown="if(event.key==='Enter')addMiscCalculated()">
-            <div class="misc-qty-chips">
-              <button type="button" class="misc-qty-chip" onclick="bumpCalcQty(0.25)">+0,25</button>
-              <button type="button" class="misc-qty-chip" onclick="bumpCalcQty(0.5)">+0,5</button>
-              <button type="button" class="misc-qty-chip" onclick="bumpCalcQty(1)">+1</button>
-              <button type="button" class="misc-qty-chip" onclick="bumpCalcQty(5)">+5</button>
-            </div>
-          </div>
-          <div class="misc-field" style="margin:0">
-            <label>Veya İstenen Tutar (₺) — otomatik miktar bul</label>
-            <input id="calcTargetTotal" type="text" inputmode="decimal" placeholder="Örn: 70" oninput="syncCalcFromTargetTotal()" onkeydown="if(event.key==='Enter')addMiscCalculated()">
-            <div class="misc-qty-chips">
-              <button type="button" class="misc-qty-chip" onclick="setCalcTarget(50)">50 ₺</button>
-              <button type="button" class="misc-qty-chip" onclick="setCalcTarget(100)">100 ₺</button>
-              <button type="button" class="misc-qty-chip" onclick="setCalcTarget(200)">200 ₺</button>
-            </div>
-          </div>
-        </div>
-        <div class="misc-calc-preview">
-          <div id="calcSummaryText" style="font-size:13px;color:#B9D3DE">Miktar × Birim Fiyat</div>
-          <div id="calcSummaryTotal" class="tnum" style="font-size:22px;font-weight:900;color:#fff">0,00 ₺</div>
-        </div>
-      </div>
-      <label style="display:flex;align-items:center;gap:8px;padding:9px 11px;background:var(--accent-light);border-radius:8px;cursor:pointer;margin-bottom:12px">
-        <input type="checkbox" id="calcSaveBarcode" style="width:17px;height:17px">
-        <span style="font-size:12.5px;font-weight:700;color:var(--accent2)">Bu ürünü 200… dahili barkoduyla ürün kataloğuna da kaydet (Yönetici PIN)</span>
-      </label>
-      <div style="display:flex;gap:10px">
-        <button onclick="showMiscGrid()" style="flex:1;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--card-dark);color:var(--muted);font-weight:700">Kartlara Dön</button>
-        <button onclick="addMiscCalculated()" style="flex:2;padding:12px;border-radius:10px;border:0;background:#007364;color:#fff;font-weight:800">Sepete Ekle</button>
-      </div>
-    </div>
-
-    <!-- 3. SERBEST TUTAR / İŞÇİLİK -->
-    <div id="miscFreePane" style="display:none">
-      <div class="misc-note" style="margin-bottom:10px;font-size:12.5px">Tek seferlik satış veya serbest ücretli hizmet kartı — ürün kataloğunu kirletmez.</div>
-      <div style="display:grid;grid-template-columns:1.3fr .8fr .9fr .7fr;gap:8px">
-        <div class="misc-field"><label>Tutar (₺) — KDV dahil</label><input type="text" inputmode="decimal" id="miscFreePrice" placeholder="0,00" onkeydown="if(event.key==='Enter')addMiscFree()"></div>
-        <div class="misc-field"><label>Miktar</label><input type="text" inputmode="decimal" id="miscFreeQty" value="1" onkeydown="if(event.key==='Enter')addMiscFree()"></div>
-        <div class="misc-field"><label>Birim</label><select id="miscFreeUnit" class="modal-input" style="margin:0;padding:11px"></select></div>
-        <div class="misc-field"><label>KDV</label><select id="miscFreeKdv" class="modal-input" style="margin:0;padding:11px"></select></div>
-      </div>
-      <div class="misc-field">
-        <label>Açıklama</label>
-        <input type="text" id="miscFreeDesc" placeholder="Örn: Kesim işçiliği, Tamir, Nakliye..." onkeydown="if(event.key==='Enter')addMiscFree()">
-      </div>
-      <div id="miscFreeChips" class="misc-qty-chips" style="margin-bottom:14px"></div>
-      <div style="display:flex;gap:10px">
-        <button onclick="showMiscGrid()" style="flex:1;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--card-dark);color:var(--muted);font-weight:700">İptal</button>
-        <button onclick="addMiscFree()" style="flex:2;padding:12px;border-radius:10px;border:0;background:#007364;color:#fff;font-weight:800">Sepete Ekle</button>
-      </div>
-    </div>
-
-    <!-- KART EKLE / DÜZENLE FORMU -->
-    <div id="miscFormPane" style="display:none">
-      <div class="misc-form-head">
-        <button class="misc-back-btn" onclick="showMiscGrid()">‹ Geri</button>
-        <div class="modal-title" id="miscFormTitle" style="flex:1;margin:0;color:var(--text)">Yeni Barkodsuz Kart</div>
-      </div>
-      <div id="miscEditBanner" class="misc-edit-banner" style="display:none">
-        <span>Düzenleme modu — <b id="miscEditName"></b></span>
-        <button onclick="cancelEditMisc()">Yeni Ekle</button>
-      </div>
-      <div id="miscFormSuggest" class="misc-form-suggest"></div>
-      <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px">
-        <div class="misc-field"><label>Kart / Ürün Adı</label><input type="text" id="miscName" placeholder="Örn: Açık Vida 4x40 veya Kesim İşçiliği"></div>
-        <div class="misc-field"><label>Kısa Kod (#)</label><input type="text" id="miscShortCode" placeholder="Otomatik (#01)"></div>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
-        <div class="misc-field"><label>Kart Türü</label><select id="miscPriceMode" class="modal-input" style="margin:0;padding:11px" onchange="syncMiscFormMode()"><option value="fixed">Sabit Birim Fiyat</option><option value="open">Serbest Tutar (İşçilik/Hizmet)</option></select></div>
-        <div class="misc-field" id="miscPriceFieldWrap"><label>Birim Fiyat (₺)</label><input type="text" inputmode="decimal" id="miscPrice" placeholder="0,00" onkeydown="if(event.key==='Enter')addMiscItem()"></div>
-        <div class="misc-field"><label>Varsayılan Miktar</label><input type="text" inputmode="decimal" id="miscQty" value="1" onkeydown="if(event.key==='Enter')addMiscItem()"></div>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
-        <div class="misc-field"><label>Birim</label><select id="miscUnit" class="modal-input" style="margin:0;padding:11px"></select></div>
-        <div class="misc-field"><label>Kategori</label><select id="miscCat" class="modal-input" style="margin:0;padding:11px"></select></div>
-        <div class="misc-field"><label>KDV Oranı</label><select id="miscKdv" class="modal-input" style="margin:0;padding:11px"></select></div>
-      </div>
-      <label style="display:flex;align-items:center;gap:8px;padding:9px 11px;background:var(--accent-light);border-radius:8px;cursor:pointer;margin-bottom:12px">
-        <input type="checkbox" id="miscSave" checked style="width:17px;height:17px;cursor:pointer">
-        <span style="font-size:12.5px;font-weight:700;color:var(--accent2)">Hızlı Kartlar ızgarasına kaydet (Yönetici PIN)</span>
-      </label>
-      <div style="display:flex;gap:10px">
-        <button onclick="showMiscGrid()" style="flex:1;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--card-dark);color:var(--muted);font-weight:700">İptal</button>
-        <button id="miscDelBtn" class="misc-del-btn" onclick="deleteMiscFromForm()" style="display:none">Sil</button>
-        <button id="miscSubmitBtn" onclick="addMiscItem()" style="flex:2;padding:12px;border-radius:10px;border:0;background:#007364;color:#fff;font-weight:800">Kaydet ve Sepete Ekle</button>
-      </div>
-    </div>
-  </div>
-</div>
+<!-- Barkodsuz & Ölçülü satış paneli #miscPanel (Sağ sepet yanı orta sütun) -->
 
 <script>
 // ═══════════════════════════════════════════════════════════════════
@@ -2263,16 +2270,41 @@ function kasaGorunumKilitli() {
   return cart.length > 0 || paying;
 }
 function syncKeypadVisibility() {
-  const row = document.getElementById('keypadRow'), btn = document.getElementById('keypadToggle');
-  if (!row) return;
+  const sec = document.getElementById('keypadSection'), btn = document.getElementById('keypadToggle');
+  if (!sec) return;
   const open = keypadOpen ?? (document.body.dataset.kasaModu === 'dokunmatik');
-  row.classList.toggle('hidden', !open);
+  sec.classList.toggle('hidden', !open);
   if (btn) { btn.setAttribute('aria-expanded', String(open)); btn.textContent = open ? '⌨ Tuş takımını gizle' : '⌨ Tuş takımı'; }
+  syncKeypadDisplay();
 }
 function toggleKeypad() {
-  const row = document.getElementById('keypadRow');
-  keypadOpen = row ? row.classList.contains('hidden') : true;
+  const sec = document.getElementById('keypadSection');
+  keypadOpen = sec ? sec.classList.contains('hidden') : true;
   syncKeypadVisibility();
+}
+function syncKeypadDisplay() {
+  const lbl = document.getElementById('keypadModeLbl');
+  const hint = document.getElementById('keypadMultHint');
+  const valEl = document.getElementById('keypadDisplayVal');
+  if (!valEl) return;
+  if (paying && paymentMethod === 'cash') {
+    const pi = document.getElementById('payInput');
+    if (lbl) lbl.textContent = 'ALINAN NAKİT TUTAR';
+    if (hint) hint.textContent = cart.length ? ('Hedef: ' + fmt(cartTotalCents() / 100)) : '';
+    valEl.textContent = (pi && pi.value.trim()) ? (pi.value.trim() + ' ₺') : 'Tam Tutar';
+    return;
+  }
+  const bi = document.getElementById('barcodeInput');
+  if (lbl) lbl.textContent = 'BARKOD / MİKTAR GİRİŞİ';
+  if (hint) hint.textContent = qtyMultiplier !== 1 ? ('Çarpan: ' + fmtQty(qtyMultiplier) + '×') : '';
+  valEl.textContent = (bi && bi.value) ? bi.value : '—';
+}
+function keypadEnter() {
+  if (paying) {
+    finishSale();
+    return;
+  }
+  doScan();
 }
 function applyKasaGorunum() {
   const mode = kasaEtkinGorunum();
@@ -2329,76 +2361,16 @@ function updateStats() {
   document.getElementById('dayCiro').textContent = fmt(ds.reduce((a,s)=>a+(Number(s.total)||0),0));
 }
 
-// ── HIZLI SATIŞ AÇ/KAPA (Seçenek B çekmece) ──
-// Varsayılan: KAPALI. Sabitlenmemişse açıldıktan 30 sn sonra otomatik kapanır.
-let qsHideTimer = null, qsCountdownTimer = null, qsPinned = false;
-const QS_AUTO_CLOSE_SEC = 30;
-
-function toggleQuickSale() {
+// ── BARKODSUZ & ÖLÇÜLÜ PANEL AÇ/KAPA (F2 veya üst düğme) ──
+function toggleMiscPanel() {
   const wrap = document.getElementById('saleWrap');
-  const isOpen = wrap ? wrap.classList.contains('qs-open') : false;
-  if (isOpen) closeQuickSale();
-  else openQuickSale();
+  const isOpen = wrap ? wrap.classList.contains('misc-open') : false;
+  if (isOpen) closeMisc();
+  else openMisc();
 }
-
-function openQuickSale() {
-  const wrap = document.getElementById('saleWrap');
-  const bar  = document.getElementById('qsToggleBar');
-  if (wrap) wrap.classList.add('qs-open');
-  if (bar) bar.classList.add('open');
-  renderQuick();
-  if (!qsPinned) startQuickSaleTimer();
-}
-
-function closeQuickSale() {
-  const wrap = document.getElementById('saleWrap');
-  const bar  = document.getElementById('qsToggleBar');
-  const cd   = document.getElementById('qsCountdown');
-  if (wrap) wrap.classList.remove('qs-open');
-  if (bar) bar.classList.remove('open');
-  if (cd) cd.textContent = '';
-  if (qsHideTimer) { clearTimeout(qsHideTimer); qsHideTimer = null; }
-  if (qsCountdownTimer) { clearInterval(qsCountdownTimer); qsCountdownTimer = null; }
-}
-
-function toggleQuickSalePin() {
-  qsPinned = !qsPinned;
-  const pinBtn = document.getElementById('qsPinBtn');
-  const cd = document.getElementById('qsCountdown');
-  if (pinBtn) {
-    pinBtn.classList.toggle('active', qsPinned);
-    pinBtn.textContent = qsPinned ? 'Sabit' : 'Sabitle';
-  }
-  if (qsPinned) {
-    if (qsHideTimer) { clearTimeout(qsHideTimer); qsHideTimer = null; }
-    if (qsCountdownTimer) { clearInterval(qsCountdownTimer); qsCountdownTimer = null; }
-    if (cd) cd.textContent = 'Sabit';
-  } else {
-    startQuickSaleTimer();
-  }
-}
-
-function startQuickSaleTimer() {
-  if (qsPinned) return;
-  const cd = document.getElementById('qsCountdown');
-  let kalan = QS_AUTO_CLOSE_SEC;
-  if (cd) cd.textContent = kalan + 's';
-  if (qsCountdownTimer) clearInterval(qsCountdownTimer);
-  qsCountdownTimer = setInterval(() => {
-    kalan--;
-    if (kalan <= 0) { clearInterval(qsCountdownTimer); qsCountdownTimer = null; if (cd) cd.textContent = ''; }
-    else if (cd) cd.textContent = kalan + 's';
-  }, 1000);
-  if (qsHideTimer) clearTimeout(qsHideTimer);
-  qsHideTimer = setTimeout(() => { closeQuickSale(); }, QS_AUTO_CLOSE_SEC * 1000);
-}
-
-// Panel açıkken kullanıcı etkileşim yaptığında sayacı sıfırla
-function resetQuickSaleTimer() {
-  const wrap = document.getElementById('saleWrap');
-  if (!wrap || !wrap.classList.contains('qs-open') || qsPinned) return;
-  startQuickSaleTimer();
-}
+function toggleQuickSale() { toggleMiscPanel(); }
+function openQuickSale() { openMisc(); }
+function closeQuickSale() { closeMisc(); }
 
 // ── STATS GİZLE/GÖSTER (Bugün/Ciro) ──
 let statsHideTimer = null, statsCountdownTimer = null;
@@ -2538,6 +2510,54 @@ function saveCategoryState(categories, nextProducts = products) {
     MASTER_CATS = _activeCategories().map(c => c.name);
     refreshCategoryDatalist();
   });
+}
+
+let _quickCatTargetId = '';
+function openQuickCategoryAdd(targetSelectId = 'qaC') {
+  if (!isAdmin()) return requireAdmin(() => openQuickCategoryAdd(targetSelectId));
+  _quickCatTargetId = targetSelectId;
+  const modal = document.getElementById('quickCatModal');
+  const inp = document.getElementById('quickCatName');
+  const parentSel = document.getElementById('quickCatParent');
+  if (!modal || !inp || !parentSel) return;
+  const ordered = _orderedCategories();
+  parentSel.innerHTML = ['<option value="">Ana kategori (üst düzey)</option>']
+    .concat(ordered.map(x => `<option value="${escHtml(x.category.id)}">${'— '.repeat(Math.min(x.depth, 5))}${escHtml(x.category.name)}</option>`))
+    .join('');
+  parentSel.value = '';
+  inp.value = '';
+  modal.classList.add('show');
+  setTimeout(() => inp.focus(), 40);
+}
+function closeQuickCategoryAdd() {
+  document.getElementById('quickCatModal')?.classList.remove('show');
+}
+async function submitQuickCategoryAdd() {
+  if (!isAdmin()) return requireAdmin(submitQuickCategoryAdd);
+  const inp = document.getElementById('quickCatName');
+  const parentSel = document.getElementById('quickCatParent');
+  const name = (inp?.value || '').trim();
+  const parentId = parentSel?.value || null;
+  if (!name) return flash('Kategori adı boş bırakılamaz', false);
+  if (parentId && !_activeCategories().some(c => c.id === parentId)) return flash('Üst kategori bulunamadı.', false);
+  const dup = _activeCategories().some(c => c.name.toLocaleLowerCase('tr-TR') === name.toLocaleLowerCase('tr-TR'));
+  if (dup) return flash('Bu isimde bir kategori zaten var', false);
+  const node = { id: _newCategoryId(), name, parentId, active: true, createdAt: Date.now() };
+  if (!await saveCategoryState([...categoryState.categories, node])) return;
+  ['qaC', 'editCat', 'miscCat'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML = MASTER_CATS.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
+    if (id === _quickCatTargetId) sel.value = name;
+    else if (MASTER_CATS.includes(prev)) sel.value = prev;
+  });
+  if (_quickCatTargetId === 'qaC') suggestKdv('qaC', 'qaK');
+  else if (_quickCatTargetId === 'editCat') suggestKdv('editCat', 'editKdv');
+  renderProds();
+  renderQuick();
+  closeQuickCategoryAdd();
+  flash('✓ Kategori eklendi: ' + name, true);
 }
 function _migrateCategoryTree() {
   let changed = false;
@@ -2932,75 +2952,11 @@ function computeTopSellers(n) {
 
 function renderQuick() {
   refreshCategoryDatalist();
-  const qEl = document.getElementById('quickSearch');
-  const q = qEl ? qEl.value.trim().toLowerCase() : '';
-
-  const cats = ['Tümü', ...MASTER_CATS];
-  if (!cats.includes(currentCat)) currentCat = 'Tümü';
-  const filters = document.getElementById('catFilters');
-  filters.innerHTML = cats.map(c => {
-    const count = productsInCategory(c).length;
-    const lbl = c + (count ? ' ('+count+')' : '');
-    return `<button type="button" class="cat-btn ${currentCat===c?'active':''}">${escHtml(lbl)}</button>`;
-  }).join('');
-  Array.from(filters.children).forEach((button, i) => { button.onclick = () => setCat(cats[i]); });
-
-  // Ürün listesi
-  let list = products;
-  let modeLabel = '';
-
-  if (q) {
-    // Arama aktif → her yerde ara
-    list = list.filter(p => p.n.toLowerCase().includes(q) || p.b.includes(q));
-  } else if (currentCat === 'Tümü') {
-    // Varsayılan: en çok satan 10 ürün
-    const top = computeTopSellers(10);
-    if (top.length >= 3) {
-      list = top;
-      modeLabel = '⭐ En çok satan 10 ürün — tüm ürünler için arama veya kategori seç';
-    } else {
-      // Henüz yeterli satış yok — ilk 20 ürünü göster
-      list = list.slice(0, 20);
-      modeLabel = 'İlk 20 ürün — arama yap veya kategori seç';
-    }
-  } else {
-    list = productsInCategory(currentCat);
-    if (!list.length) modeLabel = `"${currentCat}" kategorisinde ürün yok. Ürünler sekmesinden ekleyebilirsin.`;
-  }
-
-  const grid = document.getElementById('quickGrid');
-
-  if (!list.length && !modeLabel) {
-    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:30px;color:var(--soft);font-size:13px">Aramaya uygun ürün yok</div>`;
-    return;
-  }
-
-  const labelHtml = modeLabel ? `<div style="grid-column:1/-1;padding:10px 12px;background:var(--card-dark);border-radius:8px;color:var(--accent);font-size:12px;font-weight:700;text-align:center;margin-bottom:2px">${escHtml(modeLabel)}</div>` : '';
-
-  if (!list.length) { grid.innerHTML = labelHtml; return; }
-
-  grid.innerHTML = labelHtml + list.map(p => `
-    <button type="button" class="quick-btn" data-barcode="${escHtml(p.b)}">
-      <div class="quick-name">${escHtml(p.n)}</div>
-      <div class="quick-price">${fmt(p.p)}</div>
-      ${p.sold ? `<div class="quick-stock" style="color:var(--orange);font-weight:700">🔥 ${escHtml(p.sold)} sat.</div>` : (p.s > 0 ? `<div class="quick-stock">Stok: ${escHtml(p.s)}</div>` : '')}
-    </button>
-  `).join('');
-  grid.onclick = e => {
-    const button = e.target.closest('button[data-barcode]');
-    if (!button) return;
-    addToCart(button.dataset.barcode, qtyMultiplier);
-    qtyMultiplier = 1;
-    showMultIndicator();
-    resetQuickSaleTimer();
-  };
+  if (document.getElementById('miscGrid')) renderMiscGrid();
 }
 function setCat(c) {
   currentCat = c;
-  const qs = document.getElementById('quickSearch');
-  if (qs) qs.value = '';
   renderQuick();
-  resetQuickSaleTimer();
 }
 
 // ── SCAN ──
@@ -3439,12 +3395,120 @@ function promptBarkodDuzelt(m, code, codeNorm, benzer){
   });
 }
 
+let _barcodeSuggestItems = [];
+let _barcodeSuggestIdx = -1;
+let _barcodeSuggestQty = null;
+
+function hideBarcodeSuggest() {
+  _barcodeSuggestItems = [];
+  _barcodeSuggestIdx = -1;
+  _barcodeSuggestQty = null;
+  const box = document.getElementById('barcodeSuggest');
+  if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+}
+
+function renderBarcodeSuggest(items) {
+  const box = document.getElementById('barcodeSuggest');
+  if (!box) return;
+  _barcodeSuggestItems = items;
+  if (!items.length) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+  if (_barcodeSuggestIdx >= items.length) _barcodeSuggestIdx = 0;
+  box.innerHTML = items.map((p, i) => `
+    <button type="button" class="barcode-suggest-item${i === _barcodeSuggestIdx ? ' active' : ''}" data-suggest-idx="${i}">
+      <div style="min-width:0;flex:1">
+        <div class="barcode-suggest-name">${escHtml(p.n)}</div>
+        <div class="barcode-suggest-meta">${escHtml(p.b)}${p.u ? ' · ' + escHtml(p.u) : ''}${p.variant ? ' · ' + escHtml(p.variant) : ''}</div>
+      </div>
+      <div class="barcode-suggest-price">${p.p > 0 ? fmt(p.p) : 'Serbest ₺'}</div>
+    </button>`).join('');
+  box.onmousedown = e => {
+    const btn = e.target.closest('[data-suggest-idx]');
+    if (!btn) return;
+    e.preventDefault();
+    pickBarcodeSuggest(Number(btn.dataset.suggestIdx));
+  };
+  box.classList.remove('hidden');
+}
+
+function pickBarcodeSuggest(idx) {
+  const p = _barcodeSuggestItems[idx];
+  const inp = document.getElementById('barcodeInput');
+  const qToAdd = _barcodeSuggestQty !== null ? _barcodeSuggestQty : qtyMultiplier;
+  hideBarcodeSuggest();
+  if (!p) return;
+  if (String(p.b || '').startsWith('MUH-') && (!p.p || p.p <= 0 || ['Kilogram', 'Gram', 'Metre', 'Litre', 'Metrekare'].includes(p.u))) {
+    qtyMultiplier = qToAdd;
+    if (inp) { inp.value = ''; inp.focus(); }
+    quickAddMisc(p.b);
+    syncKeypadDisplay();
+    return;
+  }
+  if (priceCheckMode) {
+    openPriceOverlay(p);
+  } else {
+    addToCart(p.b, qToAdd);
+    qtyMultiplier = 1;
+    showMultIndicator();
+  }
+  if (inp) { inp.value = ''; inp.focus(); }
+  syncKeypadDisplay();
+}
+
+function handleBarcodeInput() {
+  syncKeypadDisplay();
+  const inp = document.getElementById('barcodeInput');
+  const raw = (inp?.value || '').trim();
+  if (!raw || paying) { hideBarcodeSuggest(); return; }
+  if (raw.startsWith('*') || raw.startsWith('#')) { hideBarcodeSuggest(); return; }
+
+  let query = raw;
+  let inlineQty = null;
+  const prefixed = raw.match(/^(\d+(?:[.,]\d{1,3})?)\s*[*xX×]\s*(.+)$/);
+  if (prefixed) {
+    const q = parseQty(prefixed[1]);
+    if (Number.isFinite(q) && q > 0) {
+      inlineQty = q;
+      query = prefixed[2].trim();
+    }
+  }
+  // 8+ haneli saf rakamlar barkod okuyucudan geliyor — açılır kutu gösterme
+  if (query.length < 2 || /^\d{8,}$/.test(query)) { hideBarcodeSuggest(); return; }
+  const qLower = query.toLocaleLowerCase('tr-TR');
+  const hits = products.filter(p =>
+    (p.n && p.n.toLocaleLowerCase('tr-TR').includes(qLower)) ||
+    (p.b && p.b.toLowerCase().includes(qLower)) ||
+    (p.variant && p.variant.toLocaleLowerCase('tr-TR').includes(qLower))
+  ).slice(0, 8);
+  _barcodeSuggestQty = inlineQty;
+  _barcodeSuggestIdx = hits.length === 1 ? 0 : -1;
+  renderBarcodeSuggest(hits);
+}
+
 function handleBarcodeKey(e){
   if ((window.KocBarcode ? window.KocBarcode.isTerminator(e.key) : (e.key === 'Enter' || e.key === 'Tab'))) {
     if (e.currentTarget && e.currentTarget.value.trim()) {
       e.preventDefault();
       doScan();
     }
+    return;
+  }
+  if (e.key === 'Escape') {
+    if (_barcodeSuggestItems.length) {
+      e.preventDefault();
+      hideBarcodeSuggest();
+    }
+    return;
+  }
+  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && _barcodeSuggestItems.length) {
+    e.preventDefault();
+    const len = _barcodeSuggestItems.length;
+    if (e.key === 'ArrowDown') _barcodeSuggestIdx = (_barcodeSuggestIdx + 1) % len;
+    else _barcodeSuggestIdx = _barcodeSuggestIdx <= 0 ? len - 1 : _barcodeSuggestIdx - 1;
+    renderBarcodeSuggest(_barcodeSuggestItems);
     return;
   }
   if (e.key === '*' || e.key === 'x' || e.key === 'X') {
@@ -3471,7 +3535,16 @@ function addInstantMiscToCart(name, unitPrice, qty = 1, unit = operationalSettin
 function doScan() {
   const inp = document.getElementById('barcodeInput');
   const code = inp.value.trim();
-  if (!code) { inp.focus(); return; }
+  if (!code) { hideBarcodeSuggest(); inp.focus(); return; }
+
+  if (_barcodeSuggestItems.length && _barcodeSuggestIdx >= 0 && _barcodeSuggestItems[_barcodeSuggestIdx]) {
+    const exactTyped = products.some(x => x.b === code || _normBarcode(x.b) === _normBarcode(code));
+    if (!exactTyped) {
+      pickBarcodeSuggest(_barcodeSuggestIdx);
+      return;
+    }
+  }
+  hideBarcodeSuggest();
 
   const mOnly = code.match(/^(\d+(?:[.,]\d{1,3})?)\s*[*xX×]$/);
   if (mOnly) {
@@ -3537,6 +3610,24 @@ function doScan() {
     }
   }
 
+  if (!p && /[a-zA-ZçğıöşüÇĞİÖŞÜ]/.test(effectiveCode) && effectiveCode.length >= 2) {
+    const qLower = effectiveCode.toLocaleLowerCase('tr-TR');
+    const nameHits = products.filter(x =>
+      (x.n && x.n.toLocaleLowerCase('tr-TR').includes(qLower)) ||
+      (x.variant && x.variant.toLocaleLowerCase('tr-TR').includes(qLower))
+    ).slice(0, 8);
+    if (nameHits.length === 1) {
+      p = nameHits[0];
+    } else if (nameHits.length > 1) {
+      _barcodeSuggestQty = inlineQty;
+      _barcodeSuggestIdx = 0;
+      renderBarcodeSuggest(nameHits);
+      flash('Listeden ürünü seçin (' + nameHits.length + ' eşleşme)', true);
+      inp.focus();
+      return;
+    }
+  }
+
   if (!p) {
     console.warn('[BARKOD] Bulunamadı: "' + effectiveCode + '"');
     const _nowT = Date.now();
@@ -3565,6 +3656,7 @@ function doScan() {
 
     inp.value = '';
     inp.focus();
+    syncKeypadDisplay();
     if (benzer.length === 1) promptBarkodDuzelt(benzer[0], effectiveCode, codeNorm, benzer);
     else promptYeniUrun(effectiveCode, benzer);
     return;
@@ -3580,6 +3672,7 @@ function doScan() {
   }
   inp.value = '';
   inp.focus();
+  syncKeypadDisplay();
 }
 
 // ── CART ──
@@ -3757,19 +3850,20 @@ function renderCart() {
       <div class="cart-sum-row">
         <div class="cart-sum-left">
           <div class="cart-sum-count"><span class="cart-sum-num">0</span><span class="cart-sum-lbl">kalem</span></div>
-          <div class="cart-sum-total">0,00 ₺</div>
         </div>
         <div class="cart-sum-btns">
           <button class="btn-clear" onclick="clearCart()" disabled title="Sepeti temizle"><span>Temizle</span></button>
           <button class="btn-pay" onclick="paying=true;paymentMethod='';renderCart()" disabled title="Ödeme adımı"><span>Ödeme</span></button>
         </div>
       </div>
+      <div class="cart-sum-total">0,00 ₺</div>
       <div class="pay-shortcuts" role="group" aria-label="Ödeme türü">
         <button type="button" class="pay-shortcut" data-pay-method="cash" disabled onclick="startPayment('cash')"><span>Nakit</span><span>›</span></button>
         <button type="button" class="pay-shortcut" data-pay-method="card" disabled onclick="startPayment('card')"><span>Kart / POS</span><span>›</span></button>
         <button type="button" class="pay-shortcut" data-pay-method="cari" disabled onclick="startPayment('cari')"><span>Cariye Yaz</span><span>›</span></button>
       </div>`;
     applyKasaGorunum();
+    syncKeypadDisplay();
     return;
   }
 
@@ -3828,11 +3922,11 @@ function renderCart() {
     }
     const isCard = paymentMethod === 'card';
     const paymentInputHtml = isCard
-      ? `<div class="pay-hint" style="font-size:13.5px;margin:10px 0 4px">Toplam tutarı POS cihazında tahsil edin.</div><label class="pos-approval"><input type="checkbox" id="cardPosApproved" onchange="const b=document.querySelector('#payArea .btn-finish'); if(b) b.disabled=!this.checked;"> POS cihazında ödeme onaylandı</label>`
+      ? `<div class="pay-hint" style="font-size:13.5px;margin:10px 0 4px">Harici POS / Yazar Kasa cihazından tahsilatı aldıktan sonra satışı tamamlayın.</div><label class="pos-approval"><input type="checkbox" id="cardPosApproved" checked onchange="const b=document.querySelector('#payArea .btn-finish'); if(b) b.disabled=!this.checked;"> Harici POS cihazından tahsilat alındı</label>`
       : `<input class="pay-input" id="payInput" placeholder="Alınan tutar (opsiyonel)" type="text" inputmode="decimal" onkeydown="if(event.key==='Enter')finishSale();if(event.key==='Escape')cancelPayment();"><div class="pay-hint">Tam ödeme alındıysa boş bırakın</div>`;
     payA.innerHTML = `
       <div class="pay-area">
-        <div class="pay-title">${isCard ? 'KART İLE ÖDEME' : 'NAKİT ÖDEME'}</div>
+        <div class="pay-title">${isCard ? 'KART / HARİCİ POS ÖDEMESİ' : 'NAKİT ÖDEME'}</div>
         <div class="pay-total-label">Tahsil edilecek tutar</div>
         <div class="pay-total-val">${fmt(totalCents / 100)}</div>
         ${paymentInputHtml}
@@ -3840,12 +3934,13 @@ function renderCart() {
         <button class="btn-finish" onclick="finishSale()">✓ Satışı Tamamla</button>
         <button class="btn-cancel" onclick="paymentMethod='';renderCart()">← Ödeme Yöntemleri</button>
       </div>`;
-    if (isCard) { const b = payA.querySelector('.btn-finish'); if (b) b.disabled = true; }
+    if (isCard) { const b = payA.querySelector('.btn-finish'); const cb = document.getElementById('cardPosApproved'); if (b && cb) b.disabled = !cb.checked; }
     const pi = document.getElementById('payInput');
     if (pi) {
-      pi.addEventListener('input', showChange);
+      pi.addEventListener('input', () => { showChange(); syncKeypadDisplay(); });
       setTimeout(() => { if (pi.isConnected && !_isActionFocused()) pi.focus(); }, 50);
     }
+    syncKeypadDisplay();
   } else {
     area.classList.remove('hidden');
     if (head) head.classList.remove('hidden');
@@ -3855,19 +3950,20 @@ function renderCart() {
       <div class="cart-sum-row">
         <div class="cart-sum-left">
           <div class="cart-sum-count"><span class="cart-sum-num">${cart.length}</span><span class="cart-sum-lbl">kalem · ${escHtml(fmtQty(cartCount()))} birim</span></div>
-          ${cartDiscountCents ? `<div class="cart-sum-subrow"><span>Ara Toplam</span><span class="tnum">${fmt(subCents / 100)}</span></div><div class="cart-sum-disc"><span>İskonto</span><span>−${fmt(cartDiscountCents / 100)} <button type="button" onclick="applyCartDiscountCents(0)" title="İskontoyu kaldır">✕</button></span></div>` : ''}
-          <div class="cart-sum-total">${fmt(totalCents / 100)}</div>
         </div>
         <div class="cart-sum-btns">
           <button class="btn-clear" onclick="clearCart()" title="Sepeti temizle"><span>Temizle</span></button>
           <button class="btn-pay" onclick="paying=true;paymentMethod='';renderCart()" title="Ödeme adımı"><span>Ödeme ▸</span></button>
         </div>
       </div>
+      ${cartDiscountCents ? `<div class="cart-sum-subrow"><span>Ara Toplam</span><span class="tnum">${fmt(subCents / 100)}</span></div><div class="cart-sum-disc"><span>İskonto</span><span>−${fmt(cartDiscountCents / 100)} <button type="button" onclick="applyCartDiscountCents(0)" title="İskontoyu kaldır">✕</button></span></div>` : ''}
+      <div class="cart-sum-total">${fmt(totalCents / 100)}</div>
       <div class="pay-shortcuts" role="group" aria-label="Ödeme türü">
         <button type="button" class="pay-shortcut" data-pay-method="cash" onclick="startPayment('cash')"><span>Nakit</span><span>${fmt(totalCents / 100)} ›</span></button>
         <button type="button" class="pay-shortcut" data-pay-method="card" onclick="startPayment('card')"><span>Kart / POS</span><span>›</span></button>
         <button type="button" class="pay-shortcut" data-pay-method="cari" onclick="startPayment('cari')"><span>Cariye Yaz</span><span>›</span></button>
       </div>`;
+    syncKeypadDisplay();
   }
 }
 
@@ -4361,7 +4457,8 @@ function keypadPress(d) {
   if (!inp) return;
   inp.value = (inp.value || '') + d;
   inp.focus();
-  // Ödeme ekranındaysa para üstünü anında göster
+  if (inp.id === 'barcodeInput') handleBarcodeInput();
+  else syncKeypadDisplay();
   if (paying && typeof showChange === 'function') showChange();
 }
 function keypadClear() {
@@ -4370,6 +4467,8 @@ function keypadClear() {
   if (inp.value.length > 0) inp.value = inp.value.slice(0, -1);
   else if (!paying) { qtyMultiplier = 1; showMultIndicator(); }
   inp.focus();
+  if (inp.id === 'barcodeInput') handleBarcodeInput();
+  else syncKeypadDisplay();
   if (paying && typeof showChange === 'function') showChange();
 }
 function keypadMultiply() {
@@ -4380,7 +4479,9 @@ function keypadMultiply() {
   if (v && Number.isFinite(n) && n > 0) {
     qtyMultiplier = n;
     inp.value = '';
+    hideBarcodeSuggest();
     showMultIndicator();
+    syncKeypadDisplay();
     flash('Sonraki ürün ' + fmtQty(n) + ' birim eklenecek', true);
   } else {
     flash('Önce bir miktar girin (örn. 3 veya 1,5), sonra × tuşuna basın', false);
@@ -4396,6 +4497,7 @@ function showMultIndicator() {
   } else {
     el.style.display = 'none';
   }
+  syncKeypadDisplay();
 }
 
 // ── BEKLET / BEKLEYEN ──
@@ -4592,7 +4694,8 @@ const MISC_DEFAULT_PICKS = [
   { name: 'Açık Yem / Bakliyat', mode: 'fixed', unit: 'Kilogram' },
   { name: 'Cam Silgisi / Bakım', mode: 'fixed', unit: 'Adet' }
 ];
-const MISC_FREE_CHIPS = ['Kesim İşçilik', 'Montaj / Tamir', 'Poşet / Ambalaj', 'Nakliye / Getirme', 'Özel Malzeme'];
+const MISC_QUICK_LABELS = ['Muhtelif', 'İşçilik', 'Hırdavat', 'Manav / Tartılı', 'Kablo / Metre', 'Nakliye'];
+const MISC_MEASURED_UNITS = ['Kilogram', 'Gram', 'Metre', 'Litre', 'Metrekare'];
 let miscEditingBarcode = null;
 let miscManageMode = false;
 let miscCatFilter = 'Tümü';
@@ -4623,73 +4726,89 @@ function _populateCategorySelect(id, selected) {
   el.value = selected && cats.includes(selected) ? selected : (cats.includes('Muhtelif Ürünler') ? 'Muhtelif Ürünler' : cats[0]);
 }
 
-function _setMiscActiveTab(tab) {
-  document.querySelectorAll('#miscTabs .misc-tab-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.miscTab === tab);
-  });
-  document.getElementById('miscGridPane').style.display = tab === 'grid' ? 'block' : 'none';
-  document.getElementById('miscCalcPane').style.display = tab === 'calc' ? 'block' : 'none';
-  document.getElementById('miscFreePane').style.display = tab === 'free' ? 'block' : 'none';
-  document.getElementById('miscFormPane').style.display = tab === 'form' ? 'block' : 'none';
+function _renderMiscQuickLabels() {
+  const host = document.getElementById('miscQuickLabels');
+  if (!host) return;
+  host.innerHTML = MISC_QUICK_LABELS.map(label =>
+    `<button type="button" class="misc-qty-chip" onclick="pickMiscQuickLabel('${escHtml(label)}')">${escHtml(label)}</button>`
+  ).join('');
 }
 
-function openMisc(initialTab = 'grid') {
+function pickMiscQuickLabel(label) {
+  const nameEl = document.getElementById('calcName');
+  const unitEl = document.getElementById('calcUnit');
+  if (nameEl) nameEl.value = label;
+  if (unitEl) {
+    if (label.includes('Metre')) _populateUnitSelect('calcUnit', 'Metre');
+    else if (label.includes('Tartılı')) _populateUnitSelect('calcUnit', 'Kilogram');
+  }
+  const priceEl = document.getElementById('calcUnitPrice');
+  const targetEl = document.getElementById('calcTargetTotal');
+  if (label === 'İşçilik' || label === 'Nakliye' || label === 'Muhtelif') targetEl?.focus();
+  else priceEl?.focus();
+  updateCalcSummary();
+}
+
+function showMiscMain() {
+  miscEditingBarcode = null;
+  const main = document.getElementById('miscMainView');
+  const form = document.getElementById('miscFormPane');
+  if (main) main.style.display = 'flex';
+  if (form) form.style.display = 'none';
+  renderMiscGrid();
+}
+
+function openMisc(initialMode = 'main', prefillProduct = null) {
   miscEditingBarcode = null;
   miscManageMode = false;
   miscCatFilter = 'Tümü';
   populateKdvDropdowns();
-  if (initialTab === 'calc') showMiscCalc();
-  else if (initialTab === 'free') showMiscFree();
-  else showMiscGrid();
-  document.getElementById('miscOverlay').classList.add('show');
+  _renderMiscQuickLabels();
+  _populateUnitSelect('calcUnit', prefillProduct?.u || operationalSettings.defaultUnit || 'Adet');
+  if (prefillProduct) {
+    loadProductIntoMiscCalc(prefillProduct);
+  } else {
+    updateCalcSummary();
+  }
+  const wrap = document.getElementById('saleWrap');
+  const btn = document.getElementById('miscToggleBtn');
+  if (wrap) wrap.classList.add('misc-open');
+  if (btn) btn.classList.add('open');
+  if (initialMode === 'form') showMiscForm('new');
+  else showMiscMain();
 }
 
-function showMiscGrid() {
-  miscEditingBarcode = null;
-  _setMiscActiveTab('grid');
-  renderMiscGrid();
-}
+function showMiscGrid() { showMiscMain(); }
 
 function showMiscCalc(prefillProduct = null) {
-  miscEditingBarcode = null;
-  populateKdvDropdowns();
-  _populateUnitSelect('calcUnit', prefillProduct?.u || 'Metre');
-  if (prefillProduct) {
-    document.getElementById('calcName').value = prefillProduct.n || '';
-    document.getElementById('calcUnitPrice').value = prefillProduct.p > 0 ? String(prefillProduct.p).replace('.', ',') : '';
-    const ck = document.getElementById('calcKdv');
-    if (ck) ck.value = String(prefillProduct.k != null ? prefillProduct.k : (operationalSettings.defaultVat ?? 20));
-  } else {
-    document.getElementById('calcName').value = '';
-    document.getElementById('calcUnitPrice').value = '';
-  }
-  document.getElementById('calcQty').value = qtyMultiplier !== 1 ? fmtQty(qtyMultiplier) : '1';
-  document.getElementById('calcTargetTotal').value = '';
-  document.getElementById('calcSaveBarcode').checked = false;
-  _setMiscActiveTab('calc');
-  updateCalcSummary();
-  setTimeout(() => document.getElementById(prefillProduct ? 'calcQty' : 'calcName').focus(), 40);
+  openMisc('main', prefillProduct);
 }
 
 function showMiscFree(prefill = null) {
-  miscEditingBarcode = null;
+  openMisc('main', prefill);
+  setTimeout(() => document.getElementById('calcTargetTotal')?.focus(), 40);
+}
+
+function loadProductIntoMiscCalc(p) {
   populateKdvDropdowns();
-  _populateUnitSelect('miscFreeUnit', prefill?.u || operationalSettings.defaultUnit || 'Adet');
-  document.getElementById('miscFreePrice').value = '';
-  document.getElementById('miscFreeDesc').value = prefill?.n || '';
-  document.getElementById('miscFreeQty').value = qtyMultiplier !== 1 ? fmtQty(qtyMultiplier) : '1';
-  if (prefill?.k != null) {
-    const fk = document.getElementById('miscFreeKdv');
-    if (fk) fk.value = String(prefill.k);
-  }
-  const chips = document.getElementById('miscFreeChips');
-  if (chips) {
-    chips.innerHTML = MISC_FREE_CHIPS.map(label =>
-      `<button type="button" class="misc-qty-chip" onclick="document.getElementById('miscFreeDesc').value='${escHtml(label)}';document.getElementById('miscFreePrice').focus()">${escHtml(label)}</button>`
-    ).join('');
-  }
-  _setMiscActiveTab('free');
-  setTimeout(() => document.getElementById('miscFreePrice').focus(), 40);
+  _populateUnitSelect('calcUnit', p?.u || operationalSettings.defaultUnit || 'Adet');
+  const nameEl = document.getElementById('calcName');
+  const priceEl = document.getElementById('calcUnitPrice');
+  const qtyEl = document.getElementById('calcQty');
+  const targetEl = document.getElementById('calcTargetTotal');
+  const ck = document.getElementById('calcKdv');
+  if (nameEl) nameEl.value = p?.n || '';
+  if (priceEl) priceEl.value = (p?.p && p.p > 0) ? String(p.p).replace('.', ',') : '';
+  if (qtyEl) qtyEl.value = qtyMultiplier !== 1 ? fmtQty(qtyMultiplier) : '1';
+  if (targetEl) targetEl.value = '';
+  if (ck && p?.k != null) ck.value = String(p.k);
+  const saveBox = document.getElementById('calcSaveCard');
+  if (saveBox) saveBox.checked = false;
+  updateCalcSummary();
+  setTimeout(() => {
+    const focusEl = (p?.p > 0) ? qtyEl : targetEl;
+    if (focusEl) { focusEl.focus(); focusEl.select(); }
+  }, 40);
 }
 
 function toggleMiscManage() {
@@ -4723,16 +4842,18 @@ function renderMiscGrid() {
 
   const note = document.getElementById('miscGridNote');
   const mBtn = document.getElementById('miscManageBtn');
-  if (miscManageMode) {
-    note.textContent = 'Yönetim modu — kartları düzenleyebilir veya silebilirsiniz.';
-    note.classList.add('manage');
-    mBtn.classList.add('active');
-    mBtn.textContent = '✓ Bitti';
-  } else {
-    note.textContent = 'Karta tıklayın doğrudan sepete eklensin; barkod alanına #01 yazıp Enter ile de çağırabilirsiniz.';
-    note.classList.remove('manage');
-    mBtn.classList.remove('active');
-    mBtn.textContent = 'Yönet';
+  if (note && mBtn) {
+    if (miscManageMode) {
+      note.textContent = 'Yönetim modu — kartları düzenleyebilir veya silebilirsiniz.';
+      note.classList.add('manage');
+      mBtn.classList.add('active');
+      mBtn.textContent = '✓ Bitti';
+    } else {
+      note.textContent = 'Adet kartı tek tıkla sepete gider; kg/metre kartları üst hesap kutusunu doldurur.';
+      note.classList.remove('manage');
+      mBtn.classList.remove('active');
+      mBtn.textContent = 'Yönet';
+    }
   }
 
   let html = visible.map(({ product: p, code }) => {
@@ -4756,7 +4877,7 @@ function renderMiscGrid() {
     return `<div class="misc-card${hasPrice ? '' : ' noprice'}" role="button" tabindex="0" data-misc-action="add" data-barcode="${barcode}">
       <div class="misc-card-top">
         <span class="misc-card-code">${escHtml(code)}</span>
-        ${hasPrice ? `<button type="button" class="misc-card-measure" data-misc-action="measure" data-barcode="${barcode}" title="Ölçü / Tutar Hesapla">Ölç / Tart</button>` : ''}
+        ${hasPrice ? `<button type="button" class="misc-card-measure" data-misc-action="measure" data-barcode="${barcode}" title="Üst hesap kutusuna yükle">Ölç / Tart</button>` : ''}
       </div>
       <span class="misc-card-name">${escHtml(p.n)}</span>
       ${priceHtml}
@@ -4764,16 +4885,17 @@ function renderMiscGrid() {
   }).join('');
 
   if (!visible.length) {
-    html = `<div class="misc-empty" style="grid-column:1/-1">Kayıtlı hızlı kart yok. Sağ üstteki <b>+ Yeni Kart</b> ile ekleyebilirsiniz.</div>`;
+    html = `<div class="misc-empty" style="grid-column:1/-1">Kayıtlı hızlı kart yok. Yukarıdaki <b>+ Yeni Kart</b> veya kutudan kaydedebilirsiniz.</div>`;
   }
 
   const grid = document.getElementById('miscGrid');
+  if (!grid) return;
   grid.innerHTML = html;
   grid.onclick = e => {
     const measureBtn = e.target.closest('[data-misc-action="measure"]');
     if (measureBtn) {
       const prod = products.find(x => x.b === measureBtn.dataset.barcode);
-      if (prod) showMiscCalc(prod);
+      if (prod) { showMiscMain(); loadProductIntoMiscCalc(prod); }
       return;
     }
     const control = e.target.closest('[data-misc-action]');
@@ -4813,7 +4935,10 @@ function showMiscForm(mode) {
   document.getElementById('miscFormTitle').textContent = 'Yeni Barkodsuz Kart';
   document.getElementById('miscSave').checked = true;
   renderMiscSuggest();
-  _setMiscActiveTab('form');
+  const main = document.getElementById('miscMainView');
+  const form = document.getElementById('miscFormPane');
+  if (main) main.style.display = 'none';
+  if (form) form.style.display = 'flex';
   setTimeout(() => document.getElementById('miscName').focus(), 40);
 }
 
@@ -4858,11 +4983,12 @@ function deleteMiscCard(barcode) {
 function quickAddMisc(barcode) {
   const p = products.find(x => x.b === barcode);
   if (!p) { flash('Ürün bulunamadı', false); return; }
-  if (!p.p || p.p <= 0) {
-    // Serbest fiyatlı hizmet/işçilik kartı -> Serbest Tutar sekmesini ürünün adı/birimiyle aç
-    if (!document.getElementById('miscOverlay').classList.contains('show')) openMisc('free');
-    showMiscFree(p);
-    flash(p.n + ' için tutar girin', true);
+  const isMeasured = MISC_MEASURED_UNITS.includes(p.u || 'Adet');
+  if (!p.p || p.p <= 0 || (isMeasured && qtyMultiplier === 1)) {
+    const wrap = document.getElementById('saleWrap');
+    if (!wrap || !wrap.classList.contains('misc-open')) openMisc('main', p);
+    else { showMiscMain(); loadProductIntoMiscCalc(p); }
+    flash(p.p > 0 ? (p.n + ' için miktar veya tutar girin') : (p.n + ' için tutar girin'), true);
     return;
   }
   const qty = qtyMultiplier !== 1 ? qtyMultiplier : 1;
@@ -4901,7 +5027,10 @@ function editMisc(barcode) {
   document.getElementById('miscFormTitle').textContent = 'Barkodsuz Kartı Düzenle';
   document.getElementById('miscFormSuggest').style.display = 'none';
   document.getElementById('miscFormSuggest').innerHTML = '';
-  _setMiscActiveTab('form');
+  const main = document.getElementById('miscMainView');
+  const form = document.getElementById('miscFormPane');
+  if (main) main.style.display = 'none';
+  if (form) form.style.display = 'flex';
   setTimeout(() => document.getElementById(p.p > 0 ? 'miscPrice' : 'miscName').focus(), 20);
 }
 
@@ -4922,7 +5051,7 @@ function deleteMiscFromForm() {
       if (!await commitProductRemoval([p])) return;
       renderQuick();
       miscEditingBarcode = null;
-      showMiscGrid();
+      showMiscMain();
       flash('"' + p.n + '" silindi', true);
     }
   });
@@ -4942,34 +5071,9 @@ function pickMiscNew(name, mode = 'fixed', unit = 'Adet') {
 
 function closeMisc() {
   miscEditingBarcode = null;
-  document.getElementById('miscOverlay').classList.remove('show');
+  document.getElementById('saleWrap')?.classList.remove('misc-open');
+  document.getElementById('miscToggleBtn')?.classList.remove('open');
   focusBarcode();
-}
-
-function addMiscFree() {
-  const price = parsePrice(document.getElementById('miscFreePrice').value);
-  const qty = parseQty(document.getElementById('miscFreeQty').value);
-  const unit = document.getElementById('miscFreeUnit')?.value || operationalSettings.defaultUnit || 'Adet';
-  const kdv = selectedVat('miscFreeKdv');
-  let desc = document.getElementById('miscFreeDesc').value.trim();
-  if (!price || price <= 0) {
-    flash('Geçerli bir tutar girin!', false);
-    document.getElementById('miscFreePrice').focus();
-    return;
-  }
-  if (!Number.isFinite(qty) || qty <= 0) {
-    flash('Geçerli miktar girin!', false);
-    document.getElementById('miscFreeQty').focus();
-    return;
-  }
-  if (!desc) desc = 'Barkodsuz Satış';
-  const barcode = 'MUH-' + newOperationId();
-  cart.push({ b: barcode, n: desc, p: price, q: qty, u: unit, k: kdv });
-  qtyMultiplier = 1;
-  showMultIndicator();
-  showMiscGrid();
-  renderCart();
-  flash((qty !== 1 ? fmtQty(qty) + ' ' + unit + ' × ' : '') + desc + ' (' + fmt(price) + ') eklendi', true);
 }
 
 function syncCalcFromPriceOrQty() {
@@ -5008,8 +5112,9 @@ function setCalcTarget(amount) {
 }
 
 function updateCalcSummary() {
-  const unitPrice = parsePrice(document.getElementById('calcUnitPrice').value);
-  const qty = parseQty(document.getElementById('calcQty').value);
+  const unitPrice = parsePrice(document.getElementById('calcUnitPrice')?.value || '');
+  const qty = parseQty(document.getElementById('calcQty')?.value || '');
+  const target = parsePrice(document.getElementById('calcTargetTotal')?.value || '');
   const unit = document.getElementById('calcUnit')?.value || 'Adet';
   const sumText = document.getElementById('calcSummaryText');
   const sumTot = document.getElementById('calcSummaryTotal');
@@ -5018,39 +5123,73 @@ function updateCalcSummary() {
     const cents = lineTotalCents(unitPrice, qty);
     sumText.textContent = fmtQty(qty) + ' ' + unit + ' × ' + fmt(unitPrice);
     sumTot.textContent = fmt(cents / 100);
+  } else if (Number.isFinite(target) && target > 0) {
+    const freeQty = (Number.isFinite(qty) && qty > 0) ? qty : 1;
+    const cents = lineTotalCents(target, freeQty);
+    sumText.textContent = freeQty !== 1 ? (fmtQty(freeQty) + ' ' + unit + ' × ' + fmt(target) + ' (Serbest)') : 'Serbest Tutar / Hizmet';
+    sumTot.textContent = fmt(cents / 100);
   } else {
-    sumText.textContent = 'Birim fiyat ve miktar veya tutar girin';
+    sumText.textContent = 'Birim fiyat + miktar veya toplam tutar girin';
     sumTot.textContent = '0,00 ₺';
   }
 }
 
-async function addMiscCalculated() {
-  const name = document.getElementById('calcName').value.trim() || 'Ölçülü Satış';
-  const unitPrice = parsePrice(document.getElementById('calcUnitPrice').value);
-  const qty = parseQty(document.getElementById('calcQty').value);
-  const unit = document.getElementById('calcUnit')?.value || 'Adet';
+async function addMiscSmart() {
+  const nameRaw = (document.getElementById('calcName')?.value || '').trim();
+  const unitPriceRaw = parsePrice(document.getElementById('calcUnitPrice')?.value || '');
+  const targetRaw = parsePrice(document.getElementById('calcTargetTotal')?.value || '');
+  let qty = parseQty(document.getElementById('calcQty')?.value || '');
+  if (!Number.isFinite(qty) || qty <= 0) qty = 1;
+  const unit = document.getElementById('calcUnit')?.value || operationalSettings.defaultUnit || 'Adet';
   const kdv = selectedVat('calcKdv');
-  const saveToCatalog = document.getElementById('calcSaveBarcode')?.checked;
-  if (!Number.isFinite(unitPrice) || unitPrice <= 0) { flash('Geçerli birim fiyat girin!', false); document.getElementById('calcUnitPrice').focus(); return; }
-  if (!Number.isFinite(qty) || qty <= 0) { flash('Geçerli miktar girin!', false); document.getElementById('calcQty').focus(); return; }
+  const saveCard = document.getElementById('calcSaveCard')?.checked;
+
+  let unitPrice = 0;
+  let isFreeMode = false;
+  if (Number.isFinite(unitPriceRaw) && unitPriceRaw > 0) {
+    unitPrice = unitPriceRaw;
+  } else if (Number.isFinite(targetRaw) && targetRaw > 0) {
+    unitPrice = targetRaw;
+    isFreeMode = true;
+  } else {
+    flash('Birim fiyat veya toplam tutar girin!', false);
+    document.getElementById('calcUnitPrice')?.focus();
+    return;
+  }
+  const name = nameRaw || (isFreeMode ? 'Barkodsuz Satış' : 'Ölçülü Satış');
 
   let barcode = 'MUH-' + newOperationId();
-  if (saveToCatalog) {
-    if (!isAdmin()) return requireAdmin(addMiscCalculated);
-    barcode = generateInternalBarcode();
-    const newProd = { b: barcode, n: name, p: unitPrice, u: unit, s: null, stockTracked: false, c: 'Muhtelif Ürünler', k: kdv };
-    if (!await commitProductChanges([newProd], 'Ölçülü ürün kataloğa eklendi')) return;
-    renderProds(); renderQuick(); refreshCategoryDatalist();
+  if (saveCard) {
+    if (!isAdmin()) return requireAdmin(addMiscSmart);
+    const cardPrice = isFreeMode ? 0 : unitPrice;
+    const existing = products.find(p => String(p.b).startsWith('MUH-') && p.n.toLocaleLowerCase('tr-TR') === name.toLocaleLowerCase('tr-TR'));
+    barcode = existing ? existing.b : ('MUH-' + newOperationId());
+    const cardProd = { b: barcode, n: name, p: cardPrice, u: unit, s: null, stockTracked: false, c: 'Muhtelif Ürünler', k: kdv };
+    if (!await commitProductChanges([cardProd], 'Barkodsuz hızlı kart kaydedildi')) return;
+    renderProds(); renderMiscGrid(); refreshCategoryDatalist();
   }
-  const ci = cart.find(x => x.b === barcode);
-  if (ci) { ci.q += qty; ci.q = normQty(ci.q); }
-  else cart.push({ b: barcode, n: name, p: unitPrice, q: qty, u: unit, k: kdv });
+
+  const cartKey = saveCard && !isFreeMode ? barcode : ('MUH-' + newOperationId());
+  const ci = cart.find(x => x.b === cartKey && x.p === unitPrice && x.u === unit);
+  if (ci) { ci.q = normQty(ci.q + qty); }
+  else cart.push({ b: cartKey, n: name, p: unitPrice, q: qty, u: unit, k: kdv });
+
   qtyMultiplier = 1;
   showMultIndicator();
   renderCart();
-  closeMisc();
-  flash(fmtQty(qty) + ' ' + unit + ' ' + name + ' (' + fmt(lineTotalCents(unitPrice, qty) / 100) + ') sepete eklendi', true);
+  const totalTxt = fmt(lineTotalCents(unitPrice, qty) / 100);
+  flash(fmtQty(qty) + ' ' + unit + ' ' + name + ' (' + totalTxt + ') sepete eklendi', true);
+
+  document.getElementById('calcUnitPrice').value = '';
+  document.getElementById('calcTargetTotal').value = '';
+  document.getElementById('calcQty').value = '1';
+  if (document.getElementById('calcSaveCard')) document.getElementById('calcSaveCard').checked = false;
+  updateCalcSummary();
+  document.getElementById('calcName')?.focus();
 }
+
+function addMiscCalculated() { return addMiscSmart(); }
+function addMiscFree() { return addMiscSmart(); }
 
 async function addMiscItem() {
   const name = document.getElementById('miscName').value.trim();
@@ -5065,7 +5204,11 @@ async function addMiscItem() {
   const saveProd = document.getElementById('miscSave').checked;
   if (!name) { flash('Kart / ürün adı girin!', false); document.getElementById('miscName').focus(); return; }
   if (mode === 'fixed' && (!price || price <= 0)) { flash('Geçerli birim fiyat girin!', false); document.getElementById('miscPrice').focus(); return; }
-  if (mode === 'open' && !saveProd) { showMiscFree({ n: name, u: unit, k: kdv }); return; }
+  if (mode === 'open' && !saveProd) {
+    showMiscMain();
+    loadProductIntoMiscCalc({ n: name, p: 0, u: unit, k: kdv });
+    return;
+  }
 
   if (dataCommitBusy) return;
   const existing = miscEditingBarcode
@@ -5094,7 +5237,7 @@ async function addMiscItem() {
   }
   qtyMultiplier = 1;
   showMultIndicator();
-  showMiscGrid();
+  showMiscMain();
 }
 
 // ── OTOMATİK ODAK (Barkod kutusu satışa hazır olsun) ──
@@ -5189,7 +5332,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) focu
 document.addEventListener('pointerdown', (e) => {
   const t = e.target;
   if (!t) return;
-  if (t.closest('button, input, select, textarea, a, label, [tabindex], .modal-overlay, .price-overlay, #editModal')) return;
+  if (!t.closest('.barcode-wrap')) hideBarcodeSuggest();
+  if (t.closest('button, input, select, textarea, a, label, [tabindex], .modal-overlay, .price-overlay, #editModal, .barcode-suggest, #miscPanel')) return;
   focusBarcode();
 });
 
@@ -5216,7 +5360,7 @@ document.addEventListener('keydown', function(e){
     const overlayOpen = document.querySelector('.modal-overlay.show, .price-overlay.show, #editModal:not(.hidden)');
     if (saleTab && saleTab.classList.contains('active') && !overlayOpen && !paying) {
       e.preventDefault();
-      toggleQuickSale();
+      toggleMiscPanel();
       return;
     }
   }
@@ -7808,9 +7952,12 @@ function toggleQuickAdd() {
           </select>
         </div>
         <div class="qa-grid-2">
-          <select id="qaC" class="modal-input" style="margin:0" onkeydown="if(event.key==='Enter')qaSubmit()">
-            ${MASTER_CATS.map(c=>`<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('')}
-          </select>
+          <div class="qa-cat-row">
+            <select id="qaC" class="modal-input" style="margin:0" onkeydown="if(event.key==='Enter')qaSubmit()">
+              ${MASTER_CATS.map(c=>`<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('')}
+            </select>
+            <button type="button" class="qa-gen-btn" onclick="openQuickCategoryAdd('qaC')" title="Yeni kategori ekle">+ Kategori</button>
+          </div>
           <input id="qaV" placeholder="Varyant / Ölçü / Marka (opsiyonel, ör. M8x40)" class="modal-input" style="margin:0" onkeydown="if(event.key==='Enter')qaSubmit()">
           <button type="button" onclick="qaSubmit()" style="min-height:40px;padding:0 18px;border-radius:8px;border:0;background:#007364;color:#fff;font-weight:800;font-size:13.5px;white-space:nowrap">✓ Ürünü Ekle (Enter)</button>
         </div>

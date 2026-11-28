@@ -1062,12 +1062,15 @@ body[data-kasa-modu="masaustu"] :is(.qty-btn,.del-btn){width:34px;height:34px}
               <div id="calcSummaryText" style="font-size:12px;color:#B9D3DE">Birim fiyat + miktar veya toplam tutar girin</div>
               <div id="calcSummaryTotal" class="tnum" style="font-size:20px;font-weight:900;color:#fff;white-space:nowrap">0,00 ₺</div>
             </div>
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px">
+            <div style="margin-top:8px;display:flex;flex-direction:column;gap:7px">
               <label style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--accent2);cursor:pointer">
                 <input type="checkbox" id="calcSaveCard" style="width:15px;height:15px">
                 <span>Hızlı kartlara kaydet</span>
               </label>
-              <button type="button" onclick="addMiscSmart()" style="min-height:38px;padding:0 16px;border-radius:8px;border:0;background:#007364;color:#fff;font-weight:800;font-size:13px;white-space:nowrap">＋ Sepete Ekle (Enter)</button>
+              <div style="display:flex;gap:6px">
+                <button type="button" onclick="clearMiscCalc()" style="min-height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--border);background:#F3F6F8;color:var(--text);font-weight:700;font-size:13px;white-space:nowrap">Temizle</button>
+                <button type="button" onclick="addMiscSmart()" style="flex:1;min-height:38px;padding:0 14px;border-radius:8px;border:0;background:#007364;color:#fff;font-weight:800;font-size:13px;white-space:nowrap">＋ Sepete Ekle (Enter)</button>
+              </div>
             </div>
           </div>
 
@@ -3845,10 +3848,40 @@ function removeItem(b) {
   if (!cart.length || cartDiscountCents >= cartSubtotalCents()) cartDiscountCents = 0;
   renderCart();
 }
+function _hasAnySaleInput() {
+  const bi = document.getElementById('barcodeInput');
+  const cn = document.getElementById('calcName');
+  const cp = document.getElementById('calcUnitPrice');
+  const ct = document.getElementById('calcTargetTotal');
+  const cq = document.getElementById('calcQty');
+  const ms = document.getElementById('miscSearch');
+  return Boolean(
+    qtyMultiplier !== 1 ||
+    (bi && bi.value.trim()) ||
+    (cn && cn.value.trim()) ||
+    (cp && cp.value.trim()) ||
+    (ct && ct.value.trim()) ||
+    (cq && cq.value.trim() && cq.value.trim() !== '1') ||
+    (ms && ms.value.trim())
+  );
+}
+function _clearBarcodeAndMiscInputs() {
+  const bi = document.getElementById('barcodeInput');
+  if (bi) bi.value = '';
+  hideBarcodeSuggest();
+  qtyMultiplier = 1;
+  showMultIndicator();
+  clearMiscCalc(false);
+}
 function clearCart() {
   if (dataCommitBusy) return;
+  const hadCart = cart.length > 0 || paying;
+  const hadInputs = _hasAnySaleInput();
   pendingSale = null; cart = []; cartDiscountCents = 0; paying = false; paymentMethod = '';
+  _clearBarcodeAndMiscInputs();
   renderCart();
+  if (!hadCart && hadInputs) flash('✓ Giriş alanları temizlendi', true);
+  focusBarcode();
 }
 
 function renderCart() {
@@ -3872,7 +3905,7 @@ function renderCart() {
           <div class="cart-sum-count"><span class="cart-sum-num">0</span><span class="cart-sum-lbl">kalem</span></div>
         </div>
         <div class="cart-sum-btns">
-          <button class="btn-clear" onclick="clearCart()" disabled title="Sepeti temizle"><span>Temizle</span></button>
+          <button class="btn-clear" onclick="clearCart()" title="Sepeti ve giriş alanlarını temizle"><span>Temizle</span></button>
           <button class="btn-pay" onclick="paying=true;paymentMethod='';renderCart()" disabled title="Ödeme adımı"><span>Ödeme</span></button>
         </div>
       </div>
@@ -4676,7 +4709,17 @@ function addPriceCheckToCart() {
 // ── SATIŞ İPTAL ──
 function cancelSale() {
   if (dataCommitBusy) return;
-  if (cart.length === 0 && !paying) { flash('Zaten boş', false); return; }
+  if (cart.length === 0 && !paying) {
+    if (_hasAnySaleInput()) {
+      _clearBarcodeAndMiscInputs();
+      renderCart();
+      flash('✓ Giriş alanları temizlendi', true);
+      focusBarcode();
+      return;
+    }
+    flash('Zaten boş', false);
+    return;
+  }
   function _doCancel(){
     if (dataCommitBusy) return;
     pendingSale = null;
@@ -4686,7 +4729,7 @@ function cancelSale() {
     qtyMultiplier = 1;
     priceCheckMode = false;
     document.getElementById('priceModeBtn').classList.remove('active');
-    showMultIndicator();
+    _clearBarcodeAndMiscInputs();
     renderCart();
     flash('✕ Satış iptal edildi', true);
     focusBarcode();
@@ -5238,6 +5281,32 @@ function bumpCalcQty(delta) {
 function setCalcTarget(amount) {
   document.getElementById('calcTargetTotal').value = String(amount).replace('.', ',');
   syncCalcFromTargetTotal();
+}
+
+function clearMiscCalc(focusCalc = true) {
+  const nameEl = document.getElementById('calcName');
+  const priceEl = document.getElementById('calcUnitPrice');
+  const qtyEl = document.getElementById('calcQty');
+  const targetEl = document.getElementById('calcTargetTotal');
+  const saveEl = document.getElementById('calcSaveCard');
+  const searchEl = document.getElementById('miscSearch');
+  const calcWasEmpty = !(nameEl?.value.trim()) && !(priceEl?.value.trim()) && !(targetEl?.value.trim()) && (!qtyEl || qtyEl.value.trim() === '1' || qtyEl.value.trim() === '');
+
+  if (nameEl) nameEl.value = '';
+  if (priceEl) priceEl.value = '';
+  if (qtyEl) qtyEl.value = '1';
+  if (targetEl) targetEl.value = '';
+  if (saveEl) saveEl.checked = false;
+  _populateUnitSelect('calcUnit', operationalSettings.defaultUnit || 'Adet');
+  const kdvEl = document.getElementById('calcKdv');
+  if (kdvEl) kdvEl.value = String(operationalSettings.defaultVat ?? 20);
+  _miscSelectedCatalogBarcode = null;
+  if ((!focusCalc || calcWasEmpty) && searchEl && searchEl.value.trim()) {
+    searchEl.value = '';
+    renderMiscGrid();
+  }
+  updateCalcSummary();
+  if (focusCalc) nameEl?.focus();
 }
 
 function updateCalcSummary() {

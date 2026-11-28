@@ -337,6 +337,7 @@
     info: function () { return invoke('kv_info'); },
     pendingWrites: function () { return pending.size + (running ? 1 : 0) + queuedCommits.size; },
     flush: function () { return drain(15000); },
+    close: function () { return invoke('app_close'); },
     hasEncodingDamage: function () {
       return ['koc-prods', 'koc-sales', 'koc-held', 'koc-cari-state'].some(function (key) {
         return /[\u00c2\u00c3\u00c4\u00c5\u00e2\ufffd]/.test(kocStore.read(key) || '');

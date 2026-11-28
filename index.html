@@ -555,6 +555,13 @@ body{background:var(--bg);font-family:Inter,"Segoe UI",Tahoma,sans-serif;color:v
 .header #lockBtn svg{width:15px;height:15px}
 .header #lockBtn.admin-on{background:#094A44!important;border-color:#53CBB8!important;color:#fff!important}
 .header #lockBtn .lock-lbl{font-size:12px;font-weight:800}
+.hdr-exit-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 11px;
+  border-radius:8px;border:1px solid rgba(255,156,149,.32);background:rgba(201,59,59,.16);
+  color:#FFD6D2;font-size:12px;font-weight:800;white-space:nowrap;transition:background .15s,border-color .15s,color .15s;
+}
+.hdr-exit-btn:hover{background:#A93232;border-color:#E07A74;color:#fff}
+.hdr-exit-btn svg{width:15px;height:15px;flex-shrink:0}
 
 .content{margin-left:0;width:100vw;height:calc(100vh - 56px);background:var(--bg);padding:12px;overflow:hidden}
 .section{border-radius:14px;overflow:hidden}
@@ -878,7 +885,7 @@ body{background:var(--bg);font-family:Inter,"Segoe UI",Tahoma,sans-serif;color:v
 .kasa-mode-choice small{display:block;font-weight:600;color:var(--muted);margin-top:4px}
 .kasa-mode-choice[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-light);color:#006456}
 body[data-kasa-modu="dokunmatik"] :is(.qty-btn,.del-btn){width:48px;height:48px}
-body[data-kasa-modu="dokunmatik"] :is(.act-btn,.keypad-btn,.pay-method,.pay-shortcut,.btn-finish,.btn-cancel,.cari-pay-row,.tab,.keypad-toggle-btn,.barcode-btn,.misc-top-btn){min-height:48px}
+body[data-kasa-modu="dokunmatik"] :is(.act-btn,.keypad-btn,.pay-method,.pay-shortcut,.btn-finish,.btn-cancel,.cari-pay-row,.tab,.keypad-toggle-btn,.barcode-btn,.misc-top-btn,.hdr-exit-btn){min-height:48px}
 body[data-kasa-modu="dokunmatik"] .header{height:60px}
 body[data-kasa-modu="dokunmatik"] .content{height:calc(100vh - 60px)}
 body[data-kasa-modu="dokunmatik"] .keypad-btn{font-size:18px}
@@ -903,6 +910,7 @@ body[data-kasa-modu="masaustu"] :is(.qty-btn,.del-btn){width:34px;height:34px}
   .hdr-icon-btn{padding:0 7px;font-size:11px;gap:4px;min-height:34px}
   .header #lockBtn{padding:0 8px;min-height:34px;gap:5px}
   .header #lockBtn .lock-lbl{font-size:11px}
+  .hdr-exit-btn{padding:0 8px;min-height:34px;gap:4px;font-size:11px}
   .cart-head,.cart-item{grid-template-columns:minmax(0,1fr) 74px 104px 86px 32px;gap:6px;padding:8px 9px}
   body[data-kasa-modu="masaustu"] :is(.qty-btn,.del-btn){width:30px;height:30px}
   body[data-kasa-modu="masaustu"] .qty-val{min-width:34px;padding:3px 2px;font-size:13.5px}
@@ -911,6 +919,7 @@ body[data-kasa-modu="masaustu"] :is(.qty-btn,.del-btn){width:34px;height:34px}
   .qa-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .hist-breakdown{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+@media(max-width:1040px){.hdr-exit-btn .exit-lbl{display:none}}
 @media(max-width:960px){
   .sale-right,.sale-wrap.misc-open .sale-right{flex:0 0 285px}
   .sale-wrap.misc-open .misc-panel{position:fixed;top:64px;right:302px;bottom:12px;width:min(420px,calc(100vw - 314px));z-index:80}
@@ -957,6 +966,10 @@ body[data-kasa-modu="masaustu"] :is(.qty-btn,.del-btn){width:34px;height:34px}
       <span>ODAK</span>
     </button>
     <div class="rail-session"><span id="railRole">Kasiyer</span><button id="lockBtn" class="tb-btn tb-btn--lock" onclick="lockButtonClick()" aria-label="Kilit" title="Kilitli (Kasiyer modu)"><span class="lock-ico"></span><span class="lock-lbl"></span></button></div>
+    <button id="exitAppBtn" type="button" class="hdr-exit-btn" onclick="requestAppExit()" title="Verileri diske kaydedip uygulamayı güvenle kapat" aria-label="Uygulamadan çık">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      <span class="exit-lbl">Çıkış</span>
+    </button>
   </div>
 
   <!-- Tabs -->
@@ -3313,6 +3326,42 @@ function lockButtonClick(){
       }
     });
   }
+}
+
+function requestAppExit(){
+  if (dataCommitBusy) {
+    flash('Kayıt işlemi tamamlanıyor, lütfen bekleyin.', false);
+    return;
+  }
+  if ((Array.isArray(cart) && cart.length > 0) || paying) {
+    flash('⚠ Açık satış var — çıkmadan önce satışı tamamlayın, beklemeye alın veya iptal edin.', false);
+    return;
+  }
+  appConfirm({
+    title: 'Uygulamadan Çıkış',
+    bodyHtml: escHtml('Bekleyen tüm kayıtlar diske doğrulandıktan sonra Koç Market güvenle kapatılacak.\n\nUygulamadan çıkmak istiyor musunuz?'),
+    okText: '⏻ Güvenli Kapat',
+    cancelText: 'Vazgeç',
+    onOk: async function(){
+      if (dataCommitBusy || (Array.isArray(cart) && cart.length > 0) || paying) {
+        flash('⚠ Açık satış var — çıkmadan önce satışı tamamlayın veya beklemeye alın.', false);
+        return;
+      }
+      if (window.kocApp && typeof window.kocApp.close === 'function') {
+        try { await window.kocApp.close(); }
+        catch (err) { flash('Kapanış başlatılamadı: ' + (err.message || err), false); }
+        return;
+      }
+      if (window.kocStore) {
+        window.close();
+        return;
+      }
+      try { window.close(); } catch (e) {}
+      setTimeout(() => {
+        flash('✓ Veriler kaydedildi — tarayıcı sekmesini kapatabilirsiniz.', true);
+      }, 150);
+    }
+  });
 }
 
 // Kilit butonunun görünümünü güncelle (kilitli/açık + kalan süre)

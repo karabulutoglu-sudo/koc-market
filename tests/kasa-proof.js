@@ -210,6 +210,7 @@ async function cashierProof(page) {
 }
 
 async function focusProof(page, viewport) {
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, `Yatay taşma olmamalı (${viewport.width}×${viewport.height})`);
   await tab(page, 'products');
   const edit = page.locator('#prodList .edit-btn').first();
   await edit.focus();
@@ -250,7 +251,17 @@ async function delayedCommitProof(page) {
   const parlBody = await page.locator('body').textContent();
   assert.equal(parlBody.includes('KAYIT REDDEDİLDİ'), false, 'Kasiyer modunda eski kataloglu satış reddedilmemeli');
   assert.equal(await page.evaluate(() => sales[0].total), 115);
-  console.log('PASS Tauri köprüsü: simüle gecikmeli disk onayından önce sepet ve kapanış korundu, kasiyer 115 TL eski katalog satışı tamamlandı');
+
+  await scan(page, cashCode);
+  await page.locator('#exitAppBtn').click();
+  assert.equal(await page.locator('#appConfirmOverlay').count(), 0, 'Sepet doluyken çıkış onayı açılmamalı');
+  assert.equal(await page.evaluate(() => window.proofNativeCalls.includes('app_close')), false);
+  await page.locator('.btn-clear').click();
+  await page.locator('#exitAppBtn').click();
+  await page.locator('#appConfirmOk').waitFor();
+  await page.locator('#appConfirmOk').click();
+  await page.waitForFunction(() => window.proofNativeCalls.includes('app_close'));
+  console.log('PASS Tauri köprüsü: simüle gecikmeli disk onayından önce sepet ve kapanış korundu, kasiyer 115 TL eski katalog satışı ve güvenli Çıkış doğrulandı');
 }
 
 async function main() {

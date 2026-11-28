@@ -373,6 +373,11 @@ fn flush_blocked(app: AppHandle, generation: u32, reason: String) {
     show_close_blocked(&app, generation, &reason);
 }
 
+#[tauri::command]
+fn app_close(app: AppHandle) -> bool {
+    request_flush_and_exit(&app, Intent::Close)
+}
+
 // ── Yalnızca geliştirme (debug) derlemesinde: otomatik test kancaları ──
 #[tauri::command]
 fn test_log(app: AppHandle, msg: String) {
@@ -655,7 +660,7 @@ pub fn run() {
             #[cfg(not(debug_assertions))]
             pending_update: Mutex::new(None),
         })
-        .invoke_handler(tauri::generate_handler![kv_apply, sale_append, kv_info, admin_unlock, admin_lock, admin_status, admin_change_pin, file_save, file_open, flush_done, flush_blocked, electron_ack, encoding_repair_preview, encoding_repair_apply, encoding_repair_cancel, test_log, test_close, test_delay_next_write, test_sales_checkpoint])
+        .invoke_handler(tauri::generate_handler![kv_apply, sale_append, kv_info, admin_unlock, admin_lock, admin_status, admin_change_pin, file_save, file_open, flush_done, flush_blocked, app_close, electron_ack, encoding_repair_preview, encoding_repair_apply, encoding_repair_cancel, test_log, test_close, test_delay_next_write, test_sales_checkpoint])
         .setup(|app| {
             let handle = app.handle().clone();
             let profile = app.state::<AppState>().isolated_profile.clone();

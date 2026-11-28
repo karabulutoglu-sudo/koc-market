@@ -409,3 +409,9 @@ test('a failed native shutdown after acknowledgement lets the cashier save and r
   assert.equal(await s.window.__kocFlushAndClose(2), true);
   assert.deepEqual(s.calls.map(call => call.command), ['flush_done', 'kv_apply', 'flush_done']);
 });
+
+test('kocApp.close requests native flush-and-exit command', async () => {
+  const s = setup(async command => command === 'app_close');
+  assert.equal(await s.window.kocApp.close(), true);
+  assert.deepEqual(s.calls.map(call => call.command), ['app_close']);
+});

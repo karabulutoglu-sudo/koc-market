@@ -264,5 +264,17 @@ async function runStandard(sample) {
 }
 
 const sample = getSample();
-if (scale) await measureLargeHistory(sample);
-else await runStandard(sample);
+try {
+  if (scale) await measureLargeHistory(sample);
+  else await runStandard(sample);
+} finally {
+  if (process.env.KOC_PROOF_KEEP === '1') {
+    console.log('İzole prova klasörü KOC_PROOF_KEEP=1 nedeniyle korundu:', sandbox);
+  } else {
+    try {
+      fs.rmSync(sandbox, { recursive: true, force: true, maxRetries: 5, retryDelay: 250 });
+    } catch (cleanupError) {
+      console.warn('İzole prova klasörü temizlenemedi:', sandbox, cleanupError.message);
+    }
+  }
+}

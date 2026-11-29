@@ -1,0 +1,39 @@
+GEÇİCİ DOSYA KURALI — C:\KocMarket düzeni (29.11.2026)
+Her görevde (Codex, Gemini, Claude) geçerlidir. Görev metni aksini söylemedikçe uyulur.
+
+1. PROJE KÖKÜNE VE TARGET ALTINA GÖREV KLASÖRÜ AÇILMAZ.
+   Geçici tüm deneme, inceleme, pilot kopyası, test verisi, kanıt ekranı ve ayrı derleme çıktıları
+   tek yere gider: C:\KocMarket\_gecici\<YYYYAAGG>-<görev-adı>\
+   Örnek: C:\KocMarket\_gecici\20261129-kasa-inceleme\
+   `C:\KocMarket\` köküne veya `C:\KocMarket\tauri\src-tauri\target\` altına tek seferlik
+   `a204`, `*-harness`, `release-check` gibi görev klasörleri AÇILMAZ.
+   Ayrı Rust derlemesi gerekirse yalnız `C:\KocMarket\_gecici\<YYYYAAGG>-<görev>\target-<ad>\` kullanılır.
+
+2. %TEMP% KULLANAN TEST VE PROVA BETİKLERİ KOŞU SONUNDA TEMİZLER.
+   `os.tmpdir()` altında klasör açan her test/prova betiği (`verify-webview.mjs`, `*.test.js`,
+   `test-bootstrap.mjs` vb.) `try / finally` veya `t.after(...)` ile kendi geçici klasörünü siler.
+   İnceleme için saklamak gerektiğinde yalnızca açık ortam değişkeniyle (`KOC_PROOF_KEEP=1`) bırakılır.
+
+3. GÖREV SONU TEMİZLİĞİ.
+   Görev tamamlandığında açılan `_gecici\<YYYYAAGG>-<görev>\` klasörü ve varsa `git worktree`
+   temizlenir. Saklanması gereken hiçbir kalıcı kaynak/yedek `_gecici` içine bırakılmaz.
+
+4. OTOMATİK GÜNLÜK SÜPÜRME (`scripts/koc-temizlik.js`).
+   `scripts/gunluk-temizlik.cmd` her gün 08:50'de (ve oturum açılışında 3 dk gecikmeli) çalışır:
+   - Grup A: `_gecici` altında 3 günden eski görev/test klasörleri (`_gecici\gunlukler` günlükleri 30 gün)
+   - Grup B: `%TEMP%` altında 3 günden eski doğrulanmış Koç Market test/prova artıkları
+   - Grup C: `tauri\src-tauri\target` altında 3 günden eski tek seferlik görev/harness klasörleri
+   - Grup D: `tauri\src-tauri\target\debug|release` içinde her paket için son 2 hash (+ aktif `.d` bağımlılıkları)
+             dışındaki bayat derleme artıkları (`debug\incremental`: 24 saat; `deps/build/release`: 7 gün)
+   - Grup E: `dist` içinde en güncel 2 Electron Setup (+ `.blockmap`) dışındaki eski paketler
+   - Grup F: Kök dizindeki `debug.log` ve `npm-debug.log*` dosyaları
+
+5. GÜVENLİK KALKANLARI VE DOKUNULMAYANLAR.
+   - `tauri\_GIZLI_ANAHTAR\`, `%APPDATA%\com.kocmarket.app\`, `%APPDATA%\koc-market\`,
+     `koc-tam-yedek-*.json`, `koc-urunler-*.csv`, `.git\`, `node_modules\`, kaynak kod ve testler
+     otomatik süpürme kapsamı dışındadır ve ASLA silinmez.
+   - `GERCEK-VERI-SILME.txt` veya `.sakla` / `.hedef-sakla` / `.gecici-sakla` / `.dist-sakla`
+     bulunan klasörler atlanır.
+   - Son 60 dakika içinde değişen dosya/klasörler ve aktif `cargo`/`rustc`/`rustdoc` süreci varken
+     derleme alanları otomatik kilitlenir.
+   - Symlink / junction bağlantılarının içine girilmez, hedefe dokunulmaz, yalnız atlanır.

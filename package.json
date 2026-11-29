@@ -10,6 +10,8 @@
     "start": "electron .",
     "postinstall": "electron-builder install-app-deps",
     "test": "node --test tests/*.test.js",
+    "temizlik": "node scripts/koc-temizlik.js A,B,C,D,E,F",
+    "temizlik:uygula": "node scripts/koc-temizlik.js A,B,C,D,E,F --uygula",
     "dist": "electron-builder",
     "publish": "electron-builder --publish always"
   },
